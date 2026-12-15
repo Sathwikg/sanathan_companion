@@ -51,6 +51,34 @@ public class MediaUrlBuilder : IUserSessionState
         return url + (url.Contains('?') ? '&' : '?') + "t=" + Uri.EscapeDataString(_ticket);
     }
 
+    /// <summary>
+    /// A picture's address for a script that draws it on a canvas (the share cards), or null when it
+    /// cannot be had. An &lt;img&gt; takes <see cref="Absolute"/>; a canvas may not.
+    /// </summary>
+    /// <remarks>
+    /// A canvas can only be exported when every picture on it was loaded with the server's CORS
+    /// permission. The website shares the API's origin and needs none. The phone's page does not:
+    /// its WebView is an origin of its own that the API does not list, so the browser threw the
+    /// picture away and the shared card came out with no deity on it. There the app fetches the
+    /// bytes itself, where CORS does not apply, and hands the script a data: URL.
+    /// </remarks>
+    public async Task<string?> CanvasSourceAsync(string route)
+    {
+        await EnsureAsync();
+        var url = Absolute(route);
+        if (OperatingSystem.IsBrowser()) return url;
+
+        try
+        {
+            var file = await _api.GetMediaFileAsync(url);
+            return file is null ? null : $"data:{file.ContentType};base64,{Convert.ToBase64String(file.Bytes)}";
+        }
+        catch
+        {
+            return null;   // offline: the card is drawn without the picture
+        }
+    }
+
     /// <summary>A new session gets a new ticket; the old one belonged to nobody in particular, but
     /// re-fetching costs one request and keeps the lifetime honest.</summary>
     public void Reset()

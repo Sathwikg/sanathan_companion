@@ -28,3 +28,6 @@ public class MediaTicket
     public string Ticket { get; set; } = string.Empty;
     public DateTime ExpiresAtUtc { get; set; }
 }
+
+/// <summary>A picture fetched through the API client rather than by the page.</summary>
+public sealed record MediaFile(byte[] Bytes, string ContentType);

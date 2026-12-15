@@ -102,6 +102,9 @@ public class EndpointModuleMapTests
             // A page visit by any signed-in role; recording it is not a privilege of any one form.
             "AuditTelemetryController.LogActivity",
             "AuthController.ChangePassword",
+            // Which festival today is. The layout asks it whatever form the seeker opened first, so a
+            // role without the Dashboard must be answered rather than sent to Access Denied.
+            "DashboardController.TodayFestivals",
             "FavoritesController.GetIds",
             "FavoritesController.Toggle",
             "MediaController.GetTicket",
@@ -144,6 +147,7 @@ public class EndpointModuleMapTests
             "CalendarController.GetMonth",
             "DashboardController.Prayers",
             "DashboardController.TodayBhakti",
+            "DashboardController.TodayFestivals",
             "MediaController.GetTicket",
             "MenuModulesController.GetMenu",
             "PanchangamController.Compute",

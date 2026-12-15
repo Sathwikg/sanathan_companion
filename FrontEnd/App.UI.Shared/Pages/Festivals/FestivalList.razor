@@ -65,6 +65,10 @@ else if (_view == "grid")
                 <h3 class="sc-tile-title">@f.Name</h3>
                 <p class="sc-tile-desc">@(string.IsNullOrWhiteSpace(f.Description) ? Loc["common.noDescription", "No description"] : f.Description)</p>
                 <ChipRow Items="f.RegionNames" Max="3" />
+                @if (!f.ShowGreeting)
+                {
+                    <p class="sc-hint">🔕 @Loc["festivals.greetingOff", "Greeting popup off"]</p>
+                }
                 <div class="sc-tile-foot">
                     <button class="sc-chip @(f.IsActive ? "chip-warn" : "chip-ok")" @onclick="() => ConfirmToggle(f)">
                         @(f.IsActive ? Loc["common.deactivate", "Deactivate"] : Loc["common.activate", "Activate"])
@@ -95,7 +99,13 @@ else
                 {
                     <tr>
                         <td class="sc-datecell">@f.Date.ToString("dd") <span class="sc-datem">@f.Date.ToString("MMM")</span> @f.Date.ToString("yyyy")</td>
-                        <td><strong>@f.Name</strong></td>
+                        <td>
+                            <strong>@f.Name</strong>
+                            @if (!f.ShowGreeting)
+                            {
+                                <div class="sc-hint">🔕 @Loc["festivals.greetingOff", "Greeting popup off"]</div>
+                            }
+                        </td>
                         <td class="sc-muted">@f.Description</td>
                         <td class="sc-muted">@string.Join(", ", f.RegionNames)</td>
                         <td>
@@ -161,6 +171,13 @@ else
             <div class="sc-switchrow">
                 <label class="sc-switch"><input type="checkbox" @bind="_model.IsActive" /><span class="sc-slider"></span></label>
                 <span>@Loc["common.active", "Active"]</span>
+            </div>
+            <div class="sc-switchrow">
+                <label class="sc-switch"><input type="checkbox" @bind="_model.ShowGreeting" aria-label="@Loc["festivals.greetingPopup", "Greeting Popup"]" /><span class="sc-slider"></span></label>
+                <span>
+                    @Loc["festivals.greetingPopup", "Greeting Popup"]
+                    <span class="sc-hint" style="display:block">@Loc["festivals.greetingPopupHint", "Celebrates when the app is first opened that day. Turn it off for quiet days such as Pitru Paksha; the festival stays in the calendar."]</span>
+                </span>
             </div>
         </div>
 
@@ -289,7 +306,8 @@ else
             Year = f.Year,
             Date = f.Date,
             RegionIds = f.RegionIds,
-            IsActive = f.IsActive
+            IsActive = f.IsActive,
+            ShowGreeting = f.ShowGreeting
         };
         _selRegions = f.RegionIds.Select(id => id.ToString()).ToHashSet();
         _showForm = true;

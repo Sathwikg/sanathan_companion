@@ -19,6 +19,8 @@ public interface IApiClient
     Task<(bool Ok, AdminDashboardModel? Data, bool Forbidden, string Error)> GetAdminDashboardAsync();
     Task<TodayBhakti?> GetTodayBhaktiAsync(Guid? regionId = null);
     Task<PrayersResult?> GetPrayersAsync(Guid? regionId = null);
+    /// <summary>Today's festivals in the region with the deities each honours; empty on an ordinary day.</summary>
+    Task<List<CalendarFestival>> GetTodayFestivalsAsync(Guid? regionId = null);
 
     // Menu modules
     Task<List<MenuTreeNode>> GetMenuAsync();
@@ -103,6 +105,9 @@ public interface IApiClient
 
     /// <summary>The ticket an &lt;img&gt; or &lt;audio&gt; URL has to carry. See MediaUrlBuilder.</summary>
     Task<MediaTicket?> GetMediaTicketAsync();
+
+    /// <summary>The bytes behind a ticketed media URL, or null when the server refuses it.</summary>
+    Task<MediaFile?> GetMediaFileAsync(string url);
 
     /// <summary>Opens or closes another account. Administrators only.</summary>
     Task<(bool Success, string Error)> SetUserStatusAsync(Guid userId, bool isActive);

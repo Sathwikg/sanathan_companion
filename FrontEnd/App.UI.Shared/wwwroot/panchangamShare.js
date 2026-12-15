@@ -617,14 +617,19 @@ async function loadImage(url) {
     // the browser then serves the cached copy to a CORS load, which fails: the picture came out with
     // the ॐ fallback instead of the deity. `no-store` skips that cached copy; a blob: URL is
     // same-origin, so the canvas stays exportable.
+    //
+    // A data: URL is what the phone app sends: its page may not read the API's pictures at all, so
+    // the app fetches the bytes itself (MediaUrlBuilder.CanvasSourceAsync) and nothing is left to load.
     let objectUrl = null;
     try {
-        const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
-        if (!res.ok) return null;
-        objectUrl = URL.createObjectURL(await res.blob());
+        if (!url.startsWith('data:')) {
+            const res = await fetch(url, { mode: 'cors', cache: 'no-store' });
+            if (!res.ok) return null;
+            objectUrl = URL.createObjectURL(await res.blob());
+        }
         const img = new Image();
         img.decoding = 'async';
-        img.src = objectUrl;
+        img.src = objectUrl || url;
         await img.decode();
         return img;
     } catch {

@@ -143,6 +143,7 @@ public class MenuStateTests
         services.AddScoped<ILanguageStore>(_ => new StubLanguageStore("en"));
         // Every host registers one (see AddAppCore); the per-user caches depend on it.
         services.AddScoped<ITokenStore, NoTokenStore>();
+        services.AddScoped(_ => DispatchProxy.Create<IDevicePreferences, FakeApi>());
 
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();

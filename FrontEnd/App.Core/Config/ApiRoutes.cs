@@ -40,6 +40,7 @@ public static class ApiRoutes
         public const string Mine = "dashboard";
         public const string Admin = "dashboard/admin";
         public static string TodayBhakti(Guid? regionId) => Query("dashboard/today-bhakti", ("regionId", regionId));
+        public static string TodayFestivals(Guid? regionId) => Query("dashboard/today-festivals", ("regionId", regionId));
         public static string Prayers(Guid? regionId) => Query("dashboard/prayers", ("regionId", regionId));
     }
 
