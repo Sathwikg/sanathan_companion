@@ -12,10 +12,30 @@ namespace Sanathana.Companion.Application.Common;
 /// </remarks>
 public static class PrivacyNotice
 {
-    public const int CurrentVersion = 2;
+    public const int CurrentVersion = 3;
 
     /// <summary>The date the current version took effect, shown on the notice.</summary>
-    public static readonly DateOnly EffectiveDate = new(2026, 11, 15);
+    public static readonly DateOnly EffectiveDate = new(2026, 12, 15);
+
+    /// <summary>The request header in which an app says which version of the notice it can show.</summary>
+    public const string ClientVersionHeader = "X-Privacy-Notice";
+
+    /// <summary>
+    /// The oldest notice still accepted, and what an app that does not send the header is taken to
+    /// show: phone apps up to 1.6.0 carry version 2 and cannot show another until they are updated.
+    /// </summary>
+    /// <remarks>
+    /// Asking such an app for a newer version would lock its seeker out behind a screen whose only
+    /// button the server refuses. Version 2 stays true for them: it says the app shows no ads, and
+    /// those apps have none. Raise this only when the apps showing it must stop working.
+    /// </remarks>
+    public const int OldestAcceptedVersion = 2;
+
+    public static bool IsAccepted(int version) => version is >= OldestAcceptedVersion and <= CurrentVersion;
+
+    /// <summary>The newest version this app can ask its seeker about, from the header it sent (or did not).</summary>
+    public static int AskableBy(string? header)
+        => int.TryParse(header, out var shown) ? Math.Clamp(shown, OldestAcceptedVersion, CurrentVersion) : OldestAcceptedVersion;
 }
 
 /// <summary>What a consent record is about. Stored as-is.</summary>

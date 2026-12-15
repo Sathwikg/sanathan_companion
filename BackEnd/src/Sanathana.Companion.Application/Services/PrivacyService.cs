@@ -51,13 +51,14 @@ public sealed class PrivacyService : IPrivacyService
     {
         if (!dto.ConfirmAdult)
             throw new BadRequestException("Accounts are for people aged 18 or older. Please confirm your age to continue.");
-        if (dto.NoticeVersion != PrivacyNotice.CurrentVersion)
+        if (!PrivacyNotice.IsAccepted(dto.NoticeVersion))
             throw new BadRequestException("The Privacy Notice has been updated. Please reload and accept the current version.");
 
         var user = await TrackedAsync(userId, cancellationToken);
         var now = DateTime.UtcNow;
 
-        user.PrivacyNoticeVersion = PrivacyNotice.CurrentVersion;
+        // What they were shown, never more; and an old phone never undoes a newer consent given elsewhere.
+        user.PrivacyNoticeVersion = Math.Max(user.PrivacyNoticeVersion ?? 0, dto.NoticeVersion);
         user.PrivacyNoticeAcceptedAtUtc = now;
         user.AdultConfirmedAtUtc ??= now;
 
@@ -66,7 +67,7 @@ public sealed class PrivacyService : IPrivacyService
             UserId = userId,
             Purpose = ConsentPurposes.PrivacyNotice,
             Granted = true,
-            NoticeVersion = PrivacyNotice.CurrentVersion,
+            NoticeVersion = dto.NoticeVersion,
             AtUtc = now,
             Platform = Clean(platform, 20)
         }, cancellationToken);

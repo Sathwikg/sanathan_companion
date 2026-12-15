@@ -98,7 +98,7 @@ public class AuthService : IAuthService
         };
 
         await _uow.Users.AddAsync(user, cancellationToken);
-        await RecordSignUpConsentAsync(user, cancellationToken);
+        await RecordSignUpConsentAsync(user, request.PrivacyNoticeVersion, cancellationToken);
         await _uow.SaveChangesAsync(cancellationToken);
 
         return "Registration Successful";
@@ -358,7 +358,7 @@ public class AuthService : IAuthService
         };
 
         await _uow.Users.AddAsync(user, cancellationToken);
-        await RecordSignUpConsentAsync(user, cancellationToken);
+        await RecordSignUpConsentAsync(user, request.PrivacyNoticeVersion, cancellationToken);
 
         // Signed in straight away, unlike the plain form, which sends the seeker back to the login
         // screen: they have just proved who they are to Google, and asking them to type the
@@ -432,12 +432,13 @@ public class AuthService : IAuthService
     /// </remarks>
     /// <summary>
     /// Stamps the account with the consent its sign-up carried and keeps a record of it. Only
-    /// reached after the validator has insisted on both ticks and the current notice version.
+    /// reached after the validator has insisted on both ticks and a notice version still accepted; the
+    /// version kept is the one the app showed.
     /// </summary>
-    private async Task RecordSignUpConsentAsync(User user, CancellationToken cancellationToken)
+    private async Task RecordSignUpConsentAsync(User user, int noticeVersion, CancellationToken cancellationToken)
     {
         var now = DateTime.UtcNow;
-        user.PrivacyNoticeVersion = PrivacyNotice.CurrentVersion;
+        user.PrivacyNoticeVersion = noticeVersion;
         user.PrivacyNoticeAcceptedAtUtc = now;
         user.AdultConfirmedAtUtc = now;
 
@@ -446,7 +447,7 @@ public class AuthService : IAuthService
             UserId = user.UserId,
             Purpose = ConsentPurposes.PrivacyNotice,
             Granted = true,
-            NoticeVersion = PrivacyNotice.CurrentVersion,
+            NoticeVersion = noticeVersion,
             AtUtc = now
         }, cancellationToken);
     }

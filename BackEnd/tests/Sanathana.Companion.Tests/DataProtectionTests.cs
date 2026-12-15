@@ -49,10 +49,59 @@ public class DataProtectionTests
     }
 
     [Fact]
-    public async Task An_app_showing_an_older_notice_cannot_consent_to_the_current_one()
+    public async Task An_app_showing_an_older_notice_consents_to_that_one_and_never_to_the_current_one()
     {
         using var h = new TestHarness();
-        await Assert.ThrowsAsync<ValidationException>(() => h.AuthService.RegisterAsync(Registration(version: PrivacyNotice.CurrentVersion - 1)));
+        await h.AuthService.RegisterAsync(Registration(version: PrivacyNotice.OldestAcceptedVersion));
+
+        var user = await h.Context.Users.SingleAsync(u => u.Email == "lakshmi@example.org");
+        Assert.Equal(PrivacyNotice.OldestAcceptedVersion, user.PrivacyNoticeVersion);
+        Assert.Equal(PrivacyNotice.OldestAcceptedVersion, (await h.Context.ConsentRecords.SingleAsync(c => c.UserId == user.UserId)).NoticeVersion);
+    }
+
+    [Theory]
+    [InlineData(PrivacyNotice.OldestAcceptedVersion - 1)]
+    [InlineData(PrivacyNotice.CurrentVersion + 1)]
+    public async Task A_notice_that_is_no_longer_accepted_or_does_not_exist_creates_no_account(int version)
+    {
+        using var h = new TestHarness();
+        await Assert.ThrowsAsync<ValidationException>(() => h.AuthService.RegisterAsync(Registration(version: version)));
+    }
+
+    /// <summary>
+    /// Phone apps up to 1.6.0 carry notice 2 and send no header. Asking them for notice 3 would put up
+    /// a consent screen whose only button the server refuses, with no way past it.
+    /// </summary>
+    [Fact]
+    public async Task A_phone_app_that_cannot_show_the_new_notice_is_not_locked_out_and_is_asked_once_updated()
+    {
+        using var h = new TestHarness();
+        var id = await RegisteredAsync(h);
+        (await h.Context.Users.SingleAsync(u => u.UserId == id)).PrivacyNoticeVersion = 2;
+        await h.Context.SaveChangesAsync();
+        var privacy = new PrivacyService(h.UnitOfWork);
+
+        Assert.False((await privacy.GetAsync(id)).For(null).NoticeUpdateRequired);     // the old app
+        Assert.False((await privacy.GetAsync(id)).For("").NoticeUpdateRequired);
+        Assert.True((await privacy.GetAsync(id)).For("3").NoticeUpdateRequired);       // the updated one
+
+        var accepted = (await privacy.AcceptNoticeAsync(id, new AcceptNoticeDto { NoticeVersion = 3, ConfirmAdult = true }, "Android")).For("3");
+        Assert.False(accepted.NoticeUpdateRequired);
+        Assert.Equal(3, accepted.AcceptedNoticeVersion);
+    }
+
+    [Fact]
+    public async Task An_old_phone_can_still_answer_its_own_notice_and_never_undoes_a_newer_consent()
+    {
+        using var h = new TestHarness();
+        var id = await RegisteredAsync(h);                                             // accepted the current one
+        var privacy = new PrivacyService(h.UnitOfWork);
+
+        var after = (await privacy.AcceptNoticeAsync(id, new AcceptNoticeDto { NoticeVersion = 2, ConfirmAdult = true }, "Android")).For(null);
+
+        Assert.False(after.NoticeUpdateRequired);
+        Assert.Equal(PrivacyNotice.CurrentVersion, after.AcceptedNoticeVersion);
+        Assert.Contains(after.History, c => c.NoticeVersion == 2);                     // the record says what was shown
     }
 
     [Fact]

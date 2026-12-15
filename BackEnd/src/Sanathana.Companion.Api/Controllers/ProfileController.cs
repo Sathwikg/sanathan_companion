@@ -30,31 +30,35 @@ public class ProfileController : ControllerBase
 
     // ---------------------------------------------------------------- privacy (DPDP Act 2023)
 
+    /// <summary>Asks this app only for a notice it can show: an older phone app cannot show the current one.</summary>
+    private OkObjectResult Settings(PrivacySettingsDto settings)
+        => Ok(settings.For(Request.Headers[PrivacyNotice.ClientVersionHeader].ToString()));
+
     /// <summary>The seeker's consents, consent history and nominee; and whether the current notice still needs accepting.</summary>
     [HttpGet("privacy")]
     [ProducesResponseType(typeof(PrivacySettingsDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetPrivacy(CancellationToken cancellationToken)
-        => _currentUser.UserId is { } id ? Ok(await _privacy.GetAsync(id, cancellationToken)) : Unauthorized();
+        => _currentUser.UserId is { } id ? Settings(await _privacy.GetAsync(id, cancellationToken)) : Unauthorized();
 
     /// <summary>Accepts the current privacy notice and confirms the seeker is 18 or older.</summary>
     [HttpPut("privacy/notice")]
     [ProducesResponseType(typeof(PrivacySettingsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> AcceptNotice([FromBody] AcceptNoticeDto dto, CancellationToken cancellationToken)
-        => _currentUser.UserId is { } id ? Ok(await _privacy.AcceptNoticeAsync(id, dto, _request.Platform, cancellationToken)) : Unauthorized();
+        => _currentUser.UserId is { } id ? Settings(await _privacy.AcceptNoticeAsync(id, dto, _request.Platform, cancellationToken)) : Unauthorized();
 
     /// <summary>Gives or withdraws consent to recording which screens are opened.</summary>
     [HttpPut("privacy/usage-analytics")]
     [ProducesResponseType(typeof(PrivacySettingsDto), StatusCodes.Status200OK)]
     public async Task<IActionResult> SetUsageAnalytics([FromBody] SetConsentDto dto, CancellationToken cancellationToken)
-        => _currentUser.UserId is { } id ? Ok(await _privacy.SetUsageAnalyticsAsync(id, dto.Enabled, _request.Platform, cancellationToken)) : Unauthorized();
+        => _currentUser.UserId is { } id ? Settings(await _privacy.SetUsageAnalyticsAsync(id, dto.Enabled, _request.Platform, cancellationToken)) : Unauthorized();
 
     /// <summary>Sets or clears the person who may exercise the seeker's rights on their behalf (section 14).</summary>
     [HttpPut("privacy/nominee")]
     [ProducesResponseType(typeof(PrivacySettingsDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> SetNominee([FromBody] NomineeDto dto, CancellationToken cancellationToken)
-        => _currentUser.UserId is { } id ? Ok(await _privacy.SetNomineeAsync(id, dto, cancellationToken)) : Unauthorized();
+        => _currentUser.UserId is { } id ? Settings(await _privacy.SetNomineeAsync(id, dto, cancellationToken)) : Unauthorized();
 
     /// <summary>The current user's profile and per-day sadhana timeline.</summary>
     [HttpGet("me")]

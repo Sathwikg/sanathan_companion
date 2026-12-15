@@ -46,7 +46,7 @@ public abstract class RegistrationFieldsValidator<T> : AbstractValidator<T> wher
             .Equal(true).WithMessage("Please read and accept the Privacy Notice to create an account. If you do not see this option, please update the app.");
 
         RuleFor(x => x.PrivacyNoticeVersion)
-            .Equal(PrivacyNotice.CurrentVersion).WithMessage("The Privacy Notice has been updated. Please reload and accept the current version.")
+            .Must(PrivacyNotice.IsAccepted).WithMessage("The Privacy Notice has been updated. Please reload and accept the current version.")
             .When(x => x.AcceptPrivacyNotice);
     }
 }

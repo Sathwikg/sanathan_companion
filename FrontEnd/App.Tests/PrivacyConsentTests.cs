@@ -132,6 +132,8 @@ public class PrivacyConsentTests
         Assert.Equal(int.Parse(version.Groups[1].Value), PrivacyNoticeInfo.CurrentVersion);
         Assert.Equal(new DateOnly(int.Parse(date.Groups[1].Value), int.Parse(date.Groups[2].Value), int.Parse(date.Groups[3].Value)),
             PrivacyNoticeInfo.EffectiveDate);
+        // Without this header the server takes the app for an old one and never asks for the new notice.
+        Assert.Contains($"ClientVersionHeader = \"{PrivacyNoticeInfo.Header}\"", server);
     }
 
     [Fact]
