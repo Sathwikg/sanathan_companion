@@ -7,9 +7,15 @@ namespace App.Core.Models;
 /// </summary>
 public static class PrivacyNoticeInfo
 {
-    public const int CurrentVersion = 2;
-    public static readonly DateOnly EffectiveDate = new(2026, 11, 15);
+    public const int CurrentVersion = 3;
+    public static readonly DateOnly EffectiveDate = new(2026, 12, 15);
     public const string Route = "privacy";
+
+    /// <summary>
+    /// Sent on every request, so the server never asks this app for a notice newer than the one it
+    /// can show. Must match <c>PrivacyNotice.ClientVersionHeader</c> on the server.
+    /// </summary>
+    public const string Header = "X-Privacy-Notice";
 
     /// <summary>The seeded "Privacy / My Data Request" issue type (SeedConstants.IssueTypePrivacyId).</summary>
     public static readonly Guid PrivacyIssueTypeId = new("41000000-0000-0000-0000-000000000006");

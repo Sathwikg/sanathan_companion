@@ -1,3 +1,5 @@
+using Sanathana.Companion.Application.Common;
+
 namespace Sanathana.Companion.Application.DTOs.Users;
 
 /// <summary>A seeker's consents and nominee, for the Privacy &amp; Your Data screen and the notice prompt.</summary>
@@ -22,6 +24,16 @@ public class PrivacySettingsDto
     public string? NomineeContact { get; set; }
 
     public List<ConsentHistoryItemDto> History { get; set; } = new();
+
+    /// <summary>
+    /// The same answer for an app that may not be able to show the current notice: it is asked only
+    /// for the newest one it can show (see <see cref="PrivacyNotice.OldestAcceptedVersion"/>).
+    /// </summary>
+    public PrivacySettingsDto For(string? clientVersionHeader)
+    {
+        NoticeUpdateRequired = !AdultConfirmed || (AcceptedNoticeVersion ?? 0) < PrivacyNotice.AskableBy(clientVersionHeader);
+        return this;
+    }
 }
 
 public class ConsentHistoryItemDto

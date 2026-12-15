@@ -94,6 +94,16 @@
                     <td>@Loc["privacy.rowUsagePurpose", "To learn which features help seekers. Off unless you switch it on in My Profile, and never collected for guests."]</td>
                     <td>@Loc["privacy.oneYear", "One year, then deleted."]</td>
                 </tr>
+                <tr>
+                    <td><strong>@Loc["privacy.rowAds", "Advertising (Phone Apps)"]</strong><br /><span class="sc-subtext">@Loc["privacy.rowAdsData", "Your phone's advertising ID, IP address, phone model and operating system, and which ads you see or tap"]</span></td>
+                    <td>@Loc["privacy.rowAdsPurpose", "So Google AdMob can show ads in the free app, count them and prevent ad fraud. No ads are requested while you have Premium."]</td>
+                    <td>@Loc["privacy.rowAdsKept", "We store none of it. Google keeps it under its own privacy policy (section 6)."]</td>
+                </tr>
+                <tr>
+                    <td><strong>@Loc["privacy.rowSubscription", "Premium Subscription (if you subscribe)"]</strong><br /><span class="sc-subtext">@Loc["privacy.rowSubscriptionData", "Whether your subscription is active, your plan, its start, renewal and end dates, and the store's purchase reference"]</span></td>
+                    <td>@Loc["privacy.rowSubscriptionPurpose", "To remove ads and give you Premium on every phone you sign in to. We never see your card, UPI or bank details."]</td>
+                    <td>@Loc["privacy.untilDeleted", "Until you delete your account."]</td>
+                </tr>
             </tbody>
         </table>
     </div>
@@ -118,6 +128,7 @@
         <li><strong>@Loc["privacy.permBoot", "Start After Restart"]:</strong> @Loc["privacy.permBootBody", "so your reminders keep working after your phone restarts."]</li>
         <li><strong>@Loc["privacy.permVibrate", "Vibration"]:</strong> @Loc["privacy.permVibrateBody", "to let you feel each japa count."]</li>
         <li><strong>@Loc["privacy.permMedia", "Camera, Photos and Microphone"]:</strong> @Loc["privacy.permMediaBody", "asked only when you save a wallpaper, or when an administrator uploads a deity image or chant audio. We never scan your photo library or record without you starting it."]</li>
+        <li><strong>@Loc["privacy.permAdId", "Advertising ID"]:</strong> @Loc["privacy.permAdIdBody", "on Android, lets Google AdMob show and count ads. You can reset or delete it at any time in your phone settings, under Google → Ads. On iPhone we never ask to track you, so your advertising identifier is not shared."]</li>
     </ul>
 </section>
 
@@ -128,12 +139,24 @@
         <li><strong>@Loc["privacy.procHosting", "Our hosting provider"]:</strong> @Loc["privacy.procHostingBody", "runs the servers and database where your account and practice are stored."]</li>
         <li><strong>@Loc["privacy.procGoogle", "Google"]:</strong> @Loc["privacy.procGoogleBody", "Google Sign-In, if you choose it, and Firebase Cloud Messaging, which delivers notifications to your phone using its notification token."]</li>
     </ul>
+    <p>@Loc["privacy.s5Others", "Google (AdMob and Google Play) and Apple (App Store) also receive some data when they show ads or take a Premium payment. They decide how to use it under their own privacy policies, as section 6 explains."]</p>
     <p>@Loc["privacy.s5Law", "We disclose personal data to a government agency only when Indian law requires it."]</p>
 </section>
 
+@* Ads are the phone apps only (AdConfigService answers "no ad" for any other platform), and a
+   Premium subscriber is asked for none. Every promise here binds the ad code: non-personalised
+   requests only, no iOS tracking prompt, and no ad request at all while Premium is active. *@
 <section class="sc-privacy-sec">
     <h2>6. @Loc["privacy.s6Title", "Advertising"]</h2>
-    <p>@Loc["privacy.s6Body", "The app shows no advertisements and contains no advertising or tracking software. If that ever changes, we will update this notice and ask for your consent first. We will never track or target advertising at anyone under 18."]</p>
+    <p>@Loc["privacy.s6Body", "The website shows no advertisements. The Android and iOS apps are free and may show advertisements from Google AdMob, which help keep them free."]</p>
+    <ul class="sc-privacy-list">
+        <li><strong>@Loc["privacy.s6Remove", "Remove Ads"]:</strong> @Loc["privacy.s6RemoveBody", "subscribe to Premium in the app. While your subscription is active, the app shows no ads and asks Google for none, on every phone you sign in to."]</li>
+        <li><strong>@Loc["privacy.s6Data", "What Google Receives"]:</strong> @Loc["privacy.s6DataBody", "to show and count ads, Google AdMob receives your phone's advertising ID, IP address, phone model and operating system, and which ads you see or tap. We never give it your name, email, mobile number or your practice."]</li>
+        <li><strong>@Loc["privacy.s6NonPersonal", "No Personalised Ads"]:</strong> @Loc["privacy.s6NonPersonalBody", "we ask Google for non-personalised ads only. They are chosen from the screen you are on and your general area, not from a profile of you. Google still uses the advertising ID to limit how often you see the same ad, to measure ads and to prevent fraud."]</li>
+        <li><strong>@Loc["privacy.s6Payment", "Paying for Premium"]:</strong> @Loc["privacy.s6PaymentBody", "Google Play or the App Store takes the payment and manages renewals; we never see your card, UPI or bank details. Cancel in Google Play or the App Store: deleting your account here does not cancel the subscription."]</li>
+    </ul>
+    <p>@Loc["privacy.s6Children", "We will never track or target advertising at anyone under 18."]</p>
+    <p><a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">@Loc["privacy.s6GoogleLink", "How Google uses information from apps that use its services"]</a></p>
 </section>
 
 <section class="sc-privacy-sec">
