@@ -26,7 +26,13 @@ public sealed class FestivalGreetingState : IUserSessionState
 
     private Task<IReadOnlyList<CalendarFestival>>? _loading;
     private IReadOnlyList<CalendarFestival> _due = None;
-    private DateOnly? _dueDay;
+
+    /// <summary>
+    /// The day and region <see cref="_due"/> answers for, "no festival" included. Festivals are kept
+    /// region by region, and a guest starts on the first region in the list: choosing their own must
+    /// ask again instead of keeping the other region's "nothing today".
+    /// </summary>
+    private (DateOnly Day, Guid? Region)? _dueFor;
     private DateOnly? _settledDay;
     private DateTimeOffset _retryAt = DateTimeOffset.MinValue;
 
@@ -58,7 +64,7 @@ public sealed class FestivalGreetingState : IUserSessionState
     {
         var today = Today;
         if (_settledDay == today) return Task.FromResult(None);
-        if (_dueDay == today) return Task.FromResult(_due);
+        if (_dueFor == (today, _region.SelectedRegionId)) return Task.FromResult(_due);
         if (_loading is { IsCompleted: false }) return _loading;   // one request, however many ask
         if (_clock.GetUtcNow() < _retryAt) return Task.FromResult(None);
 
@@ -76,17 +82,12 @@ public sealed class FestivalGreetingState : IUserSessionState
             }
 
             await _region.EnsureLoadedAsync();
-            var festivals = await _api.GetTodayFestivalsAsync(_region.SelectedRegionId);
+            var region = _region.SelectedRegionId;
+            var festivals = await _api.GetTodayFestivalsAsync(region);
             if (generation != _generation) return None;
 
-            if (festivals.Count == 0)
-            {
-                _settledDay = today;
-                return None;
-            }
-
             _due = festivals;
-            _dueDay = today;
+            _dueFor = (today, region);
             return _due;
         }
         catch
@@ -118,7 +119,7 @@ public sealed class FestivalGreetingState : IUserSessionState
     {
         _settledDay = Today;
         _due = None;
-        _dueDay = null;
+        _dueFor = null;
     }
 
     public void Close()
@@ -135,7 +136,7 @@ public sealed class FestivalGreetingState : IUserSessionState
         _generation++;
         _loading = null;
         _due = None;
-        _dueDay = null;
+        _dueFor = null;
         _settledDay = null;
         _retryAt = DateTimeOffset.MinValue;
         Close();

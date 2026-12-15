@@ -15,6 +15,7 @@
 @implements IAsyncDisposable
 @inject FestivalGreetingState Greeting
 @inject PrivacyState Privacy
+@inject RegionState Region
 @inject IAppLifecycle Lifecycle
 @inject IEnergySaver EnergySaver
 @inject NavigationManager Nav
@@ -100,6 +101,7 @@
 
         Greeting.Changed += OnGreetingChanged;
         Privacy.Changed += OnSomethingChanged;
+        Region.OnChanged += OnSomethingChanged;
         Nav.LocationChanged += OnLocationChanged;
         Lifecycle.Changed += OnSomethingChanged;
 
@@ -107,7 +109,8 @@
     }
 
     // Each of these can be the day's first opening: the phone app brought back to the front the next
-    // morning, a browser tab left open overnight, the privacy notice just accepted.
+    // morning, a browser tab left open overnight, the privacy notice just accepted, or the seeker's own region
+    // chosen after one that keeps no festival today.
     private void OnSomethingChanged() => _ = InvokeAsync(TryOpenAsync);
     private void OnLocationChanged(object? sender, LocationChangedEventArgs e) => OnSomethingChanged();
     private void OnGreetingChanged() => InvokeAsync(StateHasChanged);
@@ -277,6 +280,7 @@
         _disposed = true;
         Greeting.Changed -= OnGreetingChanged;
         Privacy.Changed -= OnSomethingChanged;
+        Region.OnChanged -= OnSomethingChanged;
         Nav.LocationChanged -= OnLocationChanged;
         Lifecycle.Changed -= OnSomethingChanged;
         _overlay?.Dispose();

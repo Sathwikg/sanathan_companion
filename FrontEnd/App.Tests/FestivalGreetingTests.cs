@@ -131,6 +131,25 @@ public class FestivalGreetingTests
     }
 
     [Fact]
+    public async Task Choosing_a_region_that_keeps_the_festival_greets_after_one_that_does_not()
+    {
+        var (api, fake) = Api();
+        var region = new RegionState(api, new NoTokens());
+        var state = new FestivalGreetingState(api, new Device(), region, new Clock());
+        Assert.Empty(await state.GetDueAsync());          // the region a guest starts on
+
+        fake.Festivals = Diwali;
+        region.Select(Guid.NewGuid());
+        var due = await state.GetDueAsync();
+        Assert.Single(due);
+
+        await state.ShowAsync(due);
+        state.Close();
+        region.Select(Guid.NewGuid());
+        Assert.Empty(await state.GetDueAsync());          // once a day, whatever the region
+    }
+
+    [Fact]
     public async Task An_unreachable_server_is_asked_again_later_not_on_every_page()
     {
         var (api, fake) = Api();
