@@ -106,11 +106,11 @@ else
             <div class="sc-multigroup">
                 <div class="sc-field">
                     <label>@Loc["common.regions", "Regions"]</label>
-                    <MultiSelect Options="_regionOptions" Selected="_selRegions" SelectedChanged="v => _selRegions = v" />
+                    <MultiSelect Options="_regionOptions" Selected="_selRegions" SelectedChanged="v => _selRegions = v" Searchable="true" />
                 </div>
                 <div class="sc-field">
                     <label>@Loc["deities.festivals", "Festivals"]</label>
-                    <MultiSelect Options="_festivalOptions" Selected="_selFestivals" SelectedChanged="v => _selFestivals = v" />
+                    <MultiSelect Options="_festivalOptions" Selected="_selFestivals" SelectedChanged="v => _selFestivals = v" Searchable="true" />
                 </div>
                 <div class="sc-field">
                     <label>@Loc["common.days", "Days"]</label>

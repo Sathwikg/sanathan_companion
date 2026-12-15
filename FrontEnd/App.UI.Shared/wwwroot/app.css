@@ -894,6 +894,12 @@ button.sc-prefrow:disabled:hover { background: var(--color-surface-2); }
 .sc-multiopt.checked { background: var(--color-primary-container); border-color: var(--color-primary); color: var(--color-on-primary-container); }
 .sc-multiopt input { accent-color: var(--color-primary); }
 .sc-multi-empty { color: var(--color-secondary); font-size: 0.85rem; }
+.sc-multi-tools { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.4rem; }
+.sc-multi-search { width: 100%; }
+.sc-multi-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.6rem; }
+.sc-multi-actions .sc-linkbtn { padding: 0.15rem 0; }
+.sc-multi-actions .sc-linkbtn:disabled { color: var(--color-secondary); opacity: 0.55; cursor: default; }
+.sc-multi-count { margin-left: auto; color: var(--color-secondary); font-size: 0.78rem; }
 .sc-multigroup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 1rem; margin: 0.4rem 0; }
 
 /* ---- Radios ---- */
