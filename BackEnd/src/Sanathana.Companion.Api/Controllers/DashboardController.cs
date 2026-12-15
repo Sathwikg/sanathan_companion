@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Mvc;
 using Sanathana.Companion.Api.Filters;
 using Sanathana.Companion.Application.Common;
 using Sanathana.Companion.Application.Common.Authorization;
+using Sanathana.Companion.Application.DTOs.Calendar;
 using Sanathana.Companion.Application.DTOs.Dashboard;
 using Sanathana.Companion.Application.Interfaces;
 
@@ -63,6 +64,19 @@ public class DashboardController : ControllerBase
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> TodayBhakti([FromQuery] Guid? regionId, CancellationToken cancellationToken)
         => Ok(await _dashboard.GetTodayBhaktiAsync(regionId, cancellationToken));
+
+    /// <summary>Today's festivals to greet in the caller's region and the deities each honours; empty on an ordinary day.</summary>
+    /// <remarks>
+    /// Exempt from the module gate: the layout asks this on the day's first opening whichever form
+    /// the caller lands on, and a refusal would send a role without the Dashboard to Access Denied.
+    /// It says only what day it is, which every calendar form already shows.
+    /// </remarks>
+    [ModuleExempt]
+    [GuestAccess]
+    [HttpGet("today-festivals")]
+    [ProducesResponseType(typeof(IReadOnlyList<CalendarFestivalDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> TodayFestivals([FromQuery] Guid? regionId, CancellationToken cancellationToken)
+        => Ok(await _dashboard.GetTodayFestivalsAsync(regionId, cancellationToken));
 
     /// <summary>Time-configured prayers ranked by relevance to the current time,
     /// optionally limited to the caller's selected region.</summary>

@@ -119,6 +119,10 @@ public static class CoreServiceCollectionExtensions
         services.AddScoped<PrivacyState>();
         services.AddScoped<IUserSessionState>(sp => sp.GetRequiredService<PrivacyState>());
 
+        // Today's festival greeting: once a day per device, re-read when the account changes.
+        services.AddScoped<FestivalGreetingState>();
+        services.AddScoped<IUserSessionState>(sp => sp.GetRequiredService<FestivalGreetingState>());
+
         // A bare client for the refresh call itself: no handlers, because refreshing through the
         // typed client would send the request back through SessionExpiryHandler and a 401 on the
         // refresh would try to refresh, forever.

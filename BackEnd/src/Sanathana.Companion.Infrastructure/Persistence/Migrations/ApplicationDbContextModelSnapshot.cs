@@ -1290,6 +1290,9 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                         .HasMaxLength(2000)
                         .HasColumnType("character varying(2000)");
 
+                    b.Property<bool>("ShowGreeting")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Year")
                         .HasColumnType("integer");
 
@@ -1314,6 +1317,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Harvest festival marking the sun's transition into Capricorn",
                             IsActive = true,
                             Name = "Makar Sankranti",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1325,6 +1329,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Worship of Goddess Saraswati, welcoming spring",
                             IsActive = true,
                             Name = "Vasant Panchami",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1336,6 +1341,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "The great night of Lord Shiva",
                             IsActive = true,
                             Name = "Maha Shivaratri",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1347,6 +1353,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Festival of colours celebrating the triumph of good over evil",
                             IsActive = true,
                             Name = "Holi",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1358,6 +1365,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Hindu New Year for the Deccan region",
                             IsActive = true,
                             Name = "Ugadi / Gudi Padwa",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1369,6 +1377,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Birth of Lord Rama",
                             IsActive = true,
                             Name = "Rama Navami",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1380,6 +1389,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Birth of Lord Hanuman",
                             IsActive = true,
                             Name = "Hanuman Jayanti",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1391,6 +1401,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Honouring spiritual gurus and teachers",
                             IsActive = true,
                             Name = "Guru Purnima",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1402,6 +1413,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Celebrating the sacred bond between brothers and sisters",
                             IsActive = true,
                             Name = "Raksha Bandhan",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1413,6 +1425,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Birth of Lord Krishna",
                             IsActive = true,
                             Name = "Krishna Janmashtami",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1424,6 +1437,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Birth of Lord Ganesha",
                             IsActive = true,
                             Name = "Ganesh Chaturthi",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1435,6 +1449,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Nine nights devoted to Goddess Durga",
                             IsActive = true,
                             Name = "Navaratri Begins",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1446,6 +1461,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Victory of good over evil",
                             IsActive = true,
                             Name = "Dussehra (Vijayadashami)",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1457,6 +1473,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Fast observed for the well-being of one's spouse",
                             IsActive = true,
                             Name = "Karwa Chauth",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1468,6 +1485,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Festival of lights",
                             IsActive = true,
                             Name = "Diwali (Deepavali)",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1479,6 +1497,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Worship of Govardhan Hill",
                             IsActive = true,
                             Name = "Govardhan Puja",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1490,6 +1509,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Celebrating the bond between brothers and sisters",
                             IsActive = true,
                             Name = "Bhai Dooj",
+                            ShowGreeting = true,
                             Year = 2026
                         },
                         new
@@ -1501,6 +1521,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                             Description = "Worship of the Sun God, Surya",
                             IsActive = true,
                             Name = "Chhath Puja",
+                            ShowGreeting = true,
                             Year = 2026
                         });
                 });

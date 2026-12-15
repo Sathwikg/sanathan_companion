@@ -15,4 +15,10 @@ public class Festival : BaseEntity
     public string? Regions { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>
+    /// Whether the app opens with a celebration greeting on this day. Off keeps the festival quiet
+    /// (a day of remembrance, say) while it stays in the calendar and the reminders.
+    /// </summary>
+    public bool ShowGreeting { get; set; } = true;
 }

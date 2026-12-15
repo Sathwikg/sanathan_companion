@@ -1,4 +1,6 @@
+using System.Text.RegularExpressions;
 using Sanathana.Companion.Application.Common;
+using Sanathana.Companion.Application.DTOs.Calendar;
 using Sanathana.Companion.Application.DTOs.Dashboard;
 using Sanathana.Companion.Application.Interfaces;
 using Sanathana.Companion.Domain.Entities;
@@ -123,6 +125,62 @@ public class DashboardService : IDashboardService
             FestivalName = festivalName,
             Deities = deityDtos
         };
+    }
+
+    public async Task<IReadOnlyList<CalendarFestivalDto>> GetTodayFestivalsAsync(Guid? regionId = null, CancellationToken cancellationToken = default)
+    {
+        var today = Today;
+
+        var festivals = (await _uow.Festivals.GetByYearAsync(today.Year, cancellationToken))
+            .Where(f => f.IsActive && f.ShowGreeting && f.Date == today && RegionFilter.FestivalInRegion(f, regionId))
+            .ToList();
+        if (festivals.Count == 0) return Array.Empty<CalendarFestivalDto>();   // most days: no deity lookup
+
+        var regionName = await ResolveRegionNameAsync(regionId, cancellationToken);
+        var deities = (await _uow.Deities.ListWithoutImageAsync(cancellationToken)).Where(d => d.IsActive).ToList();
+
+        return festivals.Select(f =>
+            {
+                var honoured = deities.Where(d => SplitNames(d.Festivals).Contains(f.Name.Trim(), StringComparer.OrdinalIgnoreCase)).ToList();
+
+                // The region narrows the choice of deities but never empties it: a greeting for a
+                // festival this region keeps must still show whom it honours.
+                var inRegion = honoured.Where(d => RegionFilter.DeityInRegion(d, regionName)).ToList();
+                if (inRegion.Count > 0) honoured = inRegion;
+
+                return new CalendarFestivalDto
+                {
+                    Id = f.Id,
+                    Name = f.Name,
+                    Description = f.Description,
+                    Deities = honoured
+                        .OrderBy(d => FestivalRelevance(f, d.Name))
+                        .ThenBy(d => d.Name)
+                        .Select(d => new CalendarDeityDto
+                        {
+                            Id = d.Id,
+                            Name = d.Name,
+                            DeityType = d.DeityType,
+                            HasImage = d.ImageContentType != null
+                        }).ToList()
+                };
+            })
+            // A festival with a deity to show opens the greeting; one without follows it.
+            .OrderBy(f => f.Deities.Count == 0)
+            .ThenBy(f => f.Name)
+            .ToList();
+    }
+
+    /// <summary>
+    /// Whom the festival is chiefly about: 0 when it is named after the deity (Rama Navami is Rama's
+    /// before it is Hanuman's), 1 when its description mentions them, 2 otherwise. Matched at the
+    /// start of a word, so "Shivaratri" finds Shiva and "Parashurama" does not find Rama.
+    /// </summary>
+    private static int FestivalRelevance(Festival festival, string deityName)
+    {
+        var pattern = @"\b" + Regex.Escape(deityName.Trim());
+        if (Regex.IsMatch(festival.Name, pattern, RegexOptions.IgnoreCase)) return 0;
+        return festival.Description is { } about && Regex.IsMatch(about, pattern, RegexOptions.IgnoreCase) ? 1 : 2;
     }
 
     private static List<string> SplitNames(string? csv)

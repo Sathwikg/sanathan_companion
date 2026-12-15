@@ -17,4 +17,10 @@ public class LocalStorageDevicePreferences : IDevicePreferences
 
     public async Task SetFlagAsync(string key, bool value)
         => await _js.InvokeVoidAsync("localStorage.setItem", key, value ? "1" : "0");
+
+    public async Task<string?> GetTextAsync(string key)
+        => await _js.InvokeAsync<string?>("localStorage.getItem", key);
+
+    public async Task SetTextAsync(string key, string value)
+        => await _js.InvokeVoidAsync("localStorage.setItem", key, value);
 }

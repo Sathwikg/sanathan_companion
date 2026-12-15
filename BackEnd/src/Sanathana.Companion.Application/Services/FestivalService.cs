@@ -57,7 +57,8 @@ public class FestivalService : IFestivalService
             Year = dto.Year,
             Date = dto.Date,
             Regions = JoinIds(dto.RegionIds),
-            IsActive = dto.IsActive
+            IsActive = dto.IsActive,
+            ShowGreeting = dto.ShowGreeting
         };
 
         await _uow.Festivals.AddAsync(entity, cancellationToken);
@@ -82,6 +83,7 @@ public class FestivalService : IFestivalService
         entity.Date = dto.Date;
         entity.Regions = JoinIds(dto.RegionIds);
         entity.IsActive = dto.IsActive;
+        entity.ShowGreeting = dto.ShowGreeting ?? entity.ShowGreeting;
 
         _uow.Festivals.Update(entity);
         await _uow.SaveChangesAsync(cancellationToken);
@@ -115,7 +117,8 @@ public class FestivalService : IFestivalService
             Date = f.Date,
             RegionIds = ids,
             RegionNames = ids.Where(regionNames.ContainsKey).Select(id => regionNames[id]).ToList(),
-            IsActive = f.IsActive
+            IsActive = f.IsActive,
+            ShowGreeting = f.ShowGreeting
         };
     }
 

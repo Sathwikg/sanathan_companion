@@ -1,12 +1,33 @@
-@* Checkbox-list multi-select bound to a HashSet of string values. *@
+@* Checkbox-list multi-select bound to a HashSet of string values.
+   Searchable adds a filter box plus Select All / Deselect All; both buttons act on the options
+   the filter currently shows, so "search 'Andhra' → Select All" picks just those. *@
+@inherits LocalizedComponentBase
+
+@if (Searchable && Options.Count > 0)
+{
+    <div class="sc-multi-tools">
+        <input type="search" class="sc-input sc-multi-search" placeholder='@Loc["common.typeToSearch", "Type to search…"]'
+               aria-label='@Loc["common.search", "Search"]'
+               value="@_filter" @oninput="e => _filter = e.Value?.ToString() ?? string.Empty" />
+        <div class="sc-multi-actions">
+            <button type="button" class="sc-linkbtn" disabled="@(Visible.All(o => Selected.Contains(o.Value)))" @onclick="SelectAllVisible">@Loc["common.selectAll", "Select All"]</button>
+            <button type="button" class="sc-linkbtn" disabled="@(!Visible.Any(o => Selected.Contains(o.Value)))" @onclick="DeselectAllVisible">@Loc["common.deselectAll", "Deselect All"]</button>
+            <span class="sc-multi-count">@Loc.TF("common.selectedOfTotal", "{0} of {1} selected", Selected.Count(v => Options.Any(o => o.Value == v)), Options.Count)</span>
+        </div>
+    </div>
+}
 <div class="sc-multiselect">
     @if (Options.Count == 0)
     {
-        <span class="sc-multi-empty">No options available</span>
+        <span class="sc-multi-empty">@Loc["common.noOptions", "No options available"]</span>
+    }
+    else if (!Visible.Any())
+    {
+        <span class="sc-multi-empty">@Loc["common.noMatches", "No matches"]</span>
     }
     else
     {
-        @foreach (var opt in Options)
+        @foreach (var opt in Visible)
         {
             var isChecked = Selected.Contains(opt.Value);
             <label class="sc-multiopt @(isChecked ? "checked" : "")">
@@ -22,10 +43,32 @@
     [Parameter] public HashSet<string> Selected { get; set; } = new();
     [Parameter] public EventCallback<HashSet<string>> SelectedChanged { get; set; }
 
+    /// <summary>Shows a search box and Select All / Deselect All above the list.</summary>
+    [Parameter] public bool Searchable { get; set; }
+
+    private string _filter = string.Empty;
+
+    private IEnumerable<SelectOption> Visible =>
+        string.IsNullOrWhiteSpace(_filter)
+            ? Options
+            : Options.Where(o => o.Label.Contains(_filter.Trim(), StringComparison.CurrentCultureIgnoreCase));
+
     private async Task Toggle(string value, bool on)
     {
         if (on) Selected.Add(value);
         else Selected.Remove(value);
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+
+    private async Task SelectAllVisible()
+    {
+        foreach (var o in Visible) Selected.Add(o.Value);
+        await SelectedChanged.InvokeAsync(Selected);
+    }
+
+    private async Task DeselectAllVisible()
+    {
+        foreach (var o in Visible.ToList()) Selected.Remove(o.Value);
         await SelectedChanged.InvokeAsync(Selected);
     }
 }

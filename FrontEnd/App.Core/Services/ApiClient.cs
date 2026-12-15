@@ -98,6 +98,9 @@ public class ApiClient : IApiClient
     public async Task<PrayersResult?> GetPrayersAsync(Guid? regionId = null)
         => await _http.GetFromJsonAsync<PrayersResult>(ApiRoutes.Dashboard.Prayers(regionId));
 
+    public async Task<List<CalendarFestival>> GetTodayFestivalsAsync(Guid? regionId = null)
+        => await _http.GetFromJsonAsync<List<CalendarFestival>>(ApiRoutes.Dashboard.TodayFestivals(regionId)) ?? new();
+
     public async Task<List<MenuTreeNode>> GetMenuAsync()
         => await _http.GetFromJsonAsync<List<MenuTreeNode>>(ApiRoutes.MenuModules.Menu(_config.Platform)) ?? new();
 
@@ -365,6 +368,15 @@ public class ApiClient : IApiClient
 
     public async Task<MediaTicket?> GetMediaTicketAsync()
         => await _http.GetFromJsonAsync<MediaTicket>(ApiRoutes.Media.Ticket);
+
+    public async Task<MediaFile?> GetMediaFileAsync(string url)
+    {
+        using var response = await _http.GetAsync(url);
+        if (!response.IsSuccessStatusCode) return null;
+
+        var bytes = await response.Content.ReadAsByteArrayAsync();
+        return new MediaFile(bytes, response.Content.Headers.ContentType?.MediaType ?? "image/jpeg");
+    }
 
     public async Task LogoutAsync(string refreshToken)
     {

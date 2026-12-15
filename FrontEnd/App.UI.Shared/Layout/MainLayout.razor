@@ -88,6 +88,13 @@
         </main>
     </div>
 
+    @* The festival greeting, on the day's first opening. Seekers and guests alike. *@
+    <AuthorizeView Policy="@GuestSession.BrowsePolicy">
+        <Authorized>
+            <FestivalGreeting />
+        </Authorized>
+    </AuthorizeView>
+
     @* Signed-in seekers only: asks for consent to the current Privacy Notice when it is owed. *@
     <AuthorizeView>
         <Authorized>

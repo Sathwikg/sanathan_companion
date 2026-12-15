@@ -12,6 +12,8 @@ public class FestivalModel
     public List<Guid> RegionIds { get; set; } = new();
     public List<string> RegionNames { get; set; } = new();
     public bool IsActive { get; set; }
+    /// <summary>False: the app opens without the celebration greeting on this day.</summary>
+    public bool ShowGreeting { get; set; } = true;
 }
 
 public class FestivalRequest
@@ -31,4 +33,6 @@ public class FestivalRequest
     public List<Guid> RegionIds { get; set; } = new();
 
     public bool IsActive { get; set; } = true;
+
+    public bool ShowGreeting { get; set; } = true;
 }

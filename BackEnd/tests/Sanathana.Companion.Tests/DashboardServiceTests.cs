@@ -110,6 +110,63 @@ public class DashboardServiceTests
     }
 
     [Fact]
+    public async Task TodayFestivals_lists_only_todays_active_festivals_of_the_region()
+    {
+        using var harness = new TestHarness();
+        var ctx = harness.Context;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
+        var north = new Region { Id = Guid.NewGuid(), Name = "TestNorth", IsActive = true };
+        var south = new Region { Id = Guid.NewGuid(), Name = "TestSouth", IsActive = true };
+        ctx.Regions.AddRange(north, south);
+
+        Festival Fest(string name, DateOnly date, Region? region = null, bool active = true) => new()
+        {
+            Id = Guid.NewGuid(), Name = name, Year = date.Year, Date = date, Regions = region?.Id.ToString(), IsActive = active
+        };
+        ctx.Festivals.AddRange(
+            Fest("GreetEverywhere", today),
+            Fest("GreetNorth", today, north),
+            Fest("GreetSouth", today, south),
+            Fest("GreetSwitchedOff", today, active: false),
+            new Festival { Id = Guid.NewGuid(), Name = "GreetQuiet", Year = today.Year, Date = today, IsActive = true, ShowGreeting = false },
+            Fest("GreetAnotherDay", today.AddDays(today.DayOfYear > 1 ? -1 : 1)));
+        // Mapped to another region, but the only deity this festival has.
+        ctx.Deities.Add(new Deity { Id = Guid.NewGuid(), Name = "GreetGod", DeityType = "God", Festivals = "GreetNorth", Regions = "TestSouth", IsActive = true });
+        await ctx.SaveChangesAsync();
+
+        var result = (await new DashboardService(harness.UnitOfWork).GetTodayFestivalsAsync(north.Id))
+            .Where(f => f.Name.StartsWith("Greet")).ToList();
+
+        // The one with a deity to show comes first.
+        Assert.Equal(new[] { "GreetNorth", "GreetEverywhere" }, result.Select(f => f.Name));
+        Assert.Equal("GreetGod", Assert.Single(result[0].Deities).Name);
+    }
+
+    [Fact]
+    public async Task TodayFestivals_puts_the_deity_the_festival_is_about_first()
+    {
+        using var harness = new TestHarness();
+        var ctx = harness.Context;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(5.5));
+        ctx.Festivals.Add(new Festival
+        {
+            Id = Guid.NewGuid(), Name = "Zrama Navami", Description = "Kept with Mhanuman beside him.",
+            Year = today.Year, Date = today, IsActive = true
+        });
+        ctx.Deities.AddRange(
+            new Deity { Id = Guid.NewGuid(), Name = "Aother", DeityType = "God", Festivals = "Zrama Navami", IsActive = true },
+            new Deity { Id = Guid.NewGuid(), Name = "Mhanuman", DeityType = "God", Festivals = "Zrama Navami", IsActive = true },
+            new Deity { Id = Guid.NewGuid(), Name = "Zrama", DeityType = "God", Festivals = "Zrama Navami", ImageContentType = "image/webp", IsActive = true });
+        await ctx.SaveChangesAsync();
+
+        var festival = (await new DashboardService(harness.UnitOfWork).GetTodayFestivalsAsync()).Single(f => f.Name == "Zrama Navami");
+
+        Assert.Equal(new[] { "Zrama", "Mhanuman", "Aother" }, festival.Deities.Select(d => d.Name));
+        Assert.True(festival.Deities[0].HasImage);
+        Assert.False(festival.Deities[1].HasImage);
+    }
+
+    [Fact]
     public async Task Prayers_classify_by_slot_flag_active_now_and_exclude_untimed_chants()
     {
         using var harness = new TestHarness();

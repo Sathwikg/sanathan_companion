@@ -185,12 +185,8 @@ else if (Day is not null)
         string? imageUrl = null;
         if (deity is { HasImage: true })
         {
-            try
-            {
-                await Media.EnsureAsync();
-                imageUrl = Media.Absolute(ApiRoutes.Media.DeityImage(deity.Id));
-            }
-            catch { /* same: no portrait, no shadow */ }
+            // Not Media.Absolute: the phone's page may not read the API's pictures into a canvas.
+            imageUrl = await Media.CanvasSourceAsync(ApiRoutes.Media.DeityImage(deity.Id));
         }
 
         string? userName = null;
