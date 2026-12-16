@@ -36,28 +36,37 @@ public class AdConfigController : ControllerBase
     }
 }
 
-/// <summary>What a client should show on one form. Read by the apps at run time.</summary>
+/// <summary>What the phone should show in each place that can hold an ad. Read by the apps at run time.</summary>
 [ApiController]
 [Route("api/ads")]
 [Authorize]
 public class AdsController : ControllerBase
 {
     private readonly IAdConfigService _service;
+    private readonly ICurrentUserService _currentUser;
 
-    public AdsController(IAdConfigService service) => _service = service;
+    public AdsController(IAdConfigService service, ICurrentUserService currentUser)
+    {
+        _service = service;
+        _currentUser = currentUser;
+    }
 
     /// <summary>
-    /// The ad decision for a form, already resolved for the calling platform.
+    /// One decision per place, already resolved for this seeker and the calling platform.
     /// </summary>
     /// <remarks>
-    /// Exempt from the module gate on purpose: this answers "should this screen show an ad", and
-    /// whether the seeker may open that screen at all is decided by the screen's own endpoints. A
-    /// role denied a form simply never asks. Gating it here would instead mean an ad silently
-    /// vanishing for some roles and nobody knowing why.
+    /// One call for every place rather than one per screen: the phone asks once and keeps the answer
+    /// for a while, so opening a screen never waits on the network for its ad.
+    /// <para>
+    /// Exempt from the module gate on purpose: this answers "should this place show an ad", and
+    /// whether the seeker may open the screen at all is decided by the screen's own endpoints.
+    /// Gating it here would instead mean an ad silently vanishing for some roles and nobody
+    /// knowing why. [Authorize] keeps guests out: they have accepted no notice, so they see no ads.
+    /// </para>
     /// </remarks>
     [ModuleExempt]
-    [HttpGet("slot/{menuModuleId:guid}")]
-    [ProducesResponseType(typeof(AdSlotDto), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetSlot(Guid menuModuleId, [FromQuery] string? platform, CancellationToken cancellationToken)
-        => Ok(await _service.GetSlotAsync(menuModuleId, platform, cancellationToken));
+    [HttpGet("slots")]
+    [ProducesResponseType(typeof(IReadOnlyList<AdSlotDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetSlots([FromQuery] string? platform, CancellationToken cancellationToken)
+        => Ok(await _service.GetSlotsAsync(_currentUser.UserId, platform, cancellationToken));
 }

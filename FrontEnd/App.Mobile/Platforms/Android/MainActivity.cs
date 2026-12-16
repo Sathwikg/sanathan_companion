@@ -73,22 +73,32 @@ public class MainActivity : MauiAppCompatActivity
     protected override void OnPause()
     {
         base.OnPause();
+        IsInForeground = false;
         WithWebView(webView =>
         {
             webView.OnPause();
             webView.PauseTimers();
         });
+        global::App.Mobile.Platforms.Android.Ads.AndroidAdService.Current?.PauseAll();
     }
 
     protected override void OnResume()
     {
         base.OnResume();
+        IsInForeground = true;
         WithWebView(webView =>
         {
             webView.ResumeTimers();
             webView.OnResume();
         });
+        global::App.Mobile.Platforms.Android.Ads.AndroidAdService.Current?.ResumeAll();
     }
+
+    /// <summary>
+    /// Between OnResume and OnPause: the app is the one on screen. The launch ad checks it, so an
+    /// ad that finished loading after the seeker switched away is not shown over another app.
+    /// </summary>
+    internal static bool IsInForeground { get; private set; }
 
     /// <summary>
     /// Runs an action against the hosted WebView, if it has been created yet. Lifecycle callbacks

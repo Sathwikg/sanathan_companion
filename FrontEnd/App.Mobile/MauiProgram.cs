@@ -12,6 +12,9 @@ public static class MauiProgram
 {
     public static MauiApp CreateMauiApp()
     {
+        // First thing: the launch ad may only appear in the first seconds after the app starts.
+        AppLaunchClock.MarkStarted();
+
         // A crash on a native thread ends the process before any HTTP call could finish, so it is
         // parked in a file and reported by ClientErrorReporter on the next start.
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
@@ -82,6 +85,9 @@ public static class MauiProgram
         // default, which has no token to offer, so they go on scheduling their own reminders.
 #if ANDROID
         builder.Services.AddSingleton<IPushRegistrar, global::App.Mobile.Platforms.Android.Services.AndroidPushRegistrar>();
+        // Google Mobile Ads. Which places show an ad is the server's answer (Ad Config); this only
+        // draws them. iOS keeps the default, which draws none, until it has an AdMob binding.
+        builder.Services.AddSingleton<IAdService, global::App.Mobile.Platforms.Android.Ads.AndroidAdService>();
 #endif
 
         // Singleton: App.xaml.cs pushes window Activated/Deactivated into it, and every component

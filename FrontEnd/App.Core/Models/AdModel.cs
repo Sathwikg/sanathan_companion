@@ -22,17 +22,18 @@ public class AdFormatModel
     public bool IsActive { get; set; }
 }
 
-/// <summary>One form and whatever ad placement it has.</summary>
-public class AdModuleModel
+/// <summary>One place in the app an ad can go, and how it is set up.</summary>
+public class AdSlotConfigModel
 {
-    public Guid MenuModuleId { get; set; }
-    public string ModuleName { get; set; } = string.Empty;
-    public string? Icon { get; set; }
-    public string? ParentName { get; set; }
+    /// <summary>The place, one of <see cref="Services.AdSlotCodes"/>. Never displayed as is.</summary>
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>The formats this place can render; the format list offers only these.</summary>
+    public List<Guid> AllowedFormatIds { get; set; } = new();
 
     public bool IsEnabled { get; set; }
 
-    /// <summary>The single format shown here — one, never several.</summary>
+    /// <summary>The single format shown here: one, never several.</summary>
     public Guid? AdFormatId { get; set; }
 
     public string? AndroidAdUnitId { get; set; }
@@ -47,12 +48,12 @@ public class AdConfigModel
     public bool UseTestAds { get; set; } = true;
 
     public List<AdFormatModel> Formats { get; set; } = new();
-    public List<AdModuleModel> Modules { get; set; } = new();
+    public List<AdSlotConfigModel> Slots { get; set; } = new();
 }
 
-public class SaveAdModuleRequest
+public class SaveAdSlotRequest
 {
-    public Guid MenuModuleId { get; set; }
+    public string Code { get; set; } = string.Empty;
     public bool IsEnabled { get; set; }
     public Guid? AdFormatId { get; set; }
     public string? AndroidAdUnitId { get; set; }
@@ -65,16 +66,20 @@ public class SaveAdConfigRequest
     public string? AndroidAppId { get; set; }
     public string? IosAppId { get; set; }
     public bool UseTestAds { get; set; }
-    public List<SaveAdModuleRequest> Modules { get; set; } = new();
+    public List<SaveAdSlotRequest> Slots { get; set; } = new();
 }
 
-/// <summary>The resolved ad decision for one form on one platform.</summary>
+/// <summary>The server's answer for one place, already resolved for this seeker and platform.</summary>
 public class AdSlotModel
 {
-    public Guid MenuModuleId { get; set; }
+    public string Code { get; set; } = string.Empty;
     public bool ShowAd { get; set; }
+
+    /// <summary>"banner" or "appOpen"; the place decides how it is drawn.</summary>
     public string? FormatCode { get; set; }
+
     public string? AdUnitId { get; set; }
-    public string? AppId { get; set; }
+
+    /// <summary>Google's own test unit, substituted while test mode is on.</summary>
     public bool IsTestAd { get; set; }
 }

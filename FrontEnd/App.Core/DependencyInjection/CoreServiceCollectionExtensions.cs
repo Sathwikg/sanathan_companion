@@ -123,6 +123,13 @@ public static class CoreServiceCollectionExtensions
         services.AddScoped<FestivalGreetingState>();
         services.AddScoped<IUserSessionState>(sp => sp.GetRequiredService<FestivalGreetingState>());
 
+        // Ads: the browser shows none, so the default draws nothing and fetches nothing; the
+        // Android host replaces it with the AdMob SDK. Which places show an ad is the server's
+        // answer, kept per session: the next account must not inherit the previous one's.
+        services.AddSingleton<IAdService, NoAdService>();
+        services.AddScoped<AdState>();
+        services.AddScoped<IUserSessionState>(sp => sp.GetRequiredService<AdState>());
+
         // A bare client for the refresh call itself: no handlers, because refreshing through the
         // typed client would send the request back through SessionExpiryHandler and a 401 on the
         // refresh would try to refresh, forever.

@@ -389,8 +389,9 @@ original casing or punctuation.
 
 ## Ads
 
-The mobile apps can show Google AdMob ads; the web app never does. Which forms show one, and which
-single format each shows, is configured at **Configuration → Ad Config** rather than in code.
+The Android app can show Google AdMob ads; the web app never does, and the iPhone app shows none
+until it has an AdMob binding (`NoAdService`). Where an ad may go is fixed in code; whether each
+place shows one, which format, and which ad unit is configured at **Configuration → Ad Config**.
 
 The six formats the Google Mobile Ads SDK serves are seeded as master data in `AdFormats`, each
 carrying Google's own placement rule:
@@ -408,19 +409,42 @@ They are seeded rather than an enum so the guidance is queryable and translatabl
 creatable from the form — a seventh format would be one the SDK cannot render. Deactivating one
 withdraws it from the picker.
 
-`AdPlacement` holds one row per form with a **single** `AdFormatId`, so "only one type at a time" is
-a property of the schema rather than a rule someone has to remember. Switching a form off clears its
-format, so re-enabling never resurrects a forgotten choice.
+The places are `AdSlots` on the server and `AdSlotCodes` in the app (a test holds the two
+together), each seeded as one `AdPlacement` row with a **single** `AdFormatId` and switched on, so
+turning on **Show Ads at All** is the one step to start testing:
+
+| Code | Where | Format |
+|---|---|---|
+| `appLaunch` | Full screen while the app opens, once per launch, only within 12 s of start and if it loads within 4 s; never over the consent screen | App Open |
+| `homeFeed` | Home page, after the prayers and before the chant categories | Banner 320x100 |
+| `sadhanaComplete` | Under the "mala complete" summary and its buttons | Banner 300x250 |
+| `sadhanaList` | Foot of the Sadhana list | Banner 320x50 |
+| `calendar` | Foot of the Calendar | Banner 320x50 |
+
+Deliberately none on the japa screen (the whole screen counts chants), the puja steps or any page
+read aloud. A place offers only the formats it can draw, so a banner's spot cannot be given a
+full-screen ad. Switching a place off keeps its format and units for switching it back on.
 
 Ads ship **off**, with `UseTestAds` **on**. Test mode substitutes Google's public test ad units for
-whatever is configured — clicking your own live ads is the usual way an AdMob account gets
-suspended, and the likeliest cause is somebody testing against production units. The app IDs and ad
-unit IDs are not secrets: they ship inside the app binary. They live in the database so a placement
-can be repointed without a store release.
+whatever is configured, in every place, including those with no unit entered yet. Clicking your own
+live ads is the usual way an AdMob account gets suspended. Ad unit IDs are not secrets and live in
+the database, so a place can be repointed without a store release. The AdMob **App ID** cannot: the
+SDK reads it from the manifest at start-up, so it is `AdMobAndroidAppId` in `App.Mobile.csproj`
+(Google's test App ID until the real one is entered; a Release build warns while it is). Testers'
+phones go in `AdMobConfig.TestDeviceIds` to get test ads even when real ones are on.
 
-`GET /api/ads/slot/{menuModuleId}?platform=Android|iOS` resolves the master switch, the placement
-and the platform server-side and answers with one decision, so no client has to combine three
-things and get it wrong.
+`GET /api/ads/slots?platform=Android|iOS` (signed-in seekers only) answers every place at once,
+resolved server-side: the master switch, the place's switch and format, test mode, the platform's
+unit, and the seeker. Nobody gets an ad before accepting Privacy Notice v3
+(`PrivacyNotice.AdsIntroducedVersion`), the first that says there are ads; guests get none. The app
+keeps the answer for 15 minutes (`AdState`), so a place switched off stops showing within that time.
+Premium (no ads at all) is not built yet; `AdConfigService.GetSlotsAsync` marks where it goes.
+
+On the phone every request is for non-personalised ads rated G, and the SDK is not started until an
+ad is due. A banner is a native `AdView` laid over the WebView at its placeholder's position
+(`AdSlot.razor`, `adslot.js`, `AndroidAdService`): it scrolls with the page natively, is clipped
+between the top bar and the bottom navigation, and hides while a sheet or dialog covers it. The
+placeholder reserves the ad's height and collapses when no ad can be had.
 
 ## Building the mobile heads locally
 

@@ -531,8 +531,8 @@ public class ApiClient : IApiClient
         return response.IsSuccessStatusCode ? (true, string.Empty) : (false, await ExtractErrorAsync(response));
     }
 
-    public async Task<AdSlotModel?> GetAdSlotAsync(Guid menuModuleId, string platform)
-        => await _http.GetFromJsonAsync<AdSlotModel>(ApiRoutes.Ads.Slot(menuModuleId, platform));
+    public async Task<List<AdSlotModel>> GetAdSlotsAsync(string platform)
+        => await _http.GetFromJsonAsync<List<AdSlotModel>>(ApiRoutes.Ads.Slots(platform)) ?? new();
 
     public async Task<List<LanguageModel>> GetLanguagesAsync(Guid? regionId = null, string? search = null)
         => await _http.GetFromJsonAsync<List<LanguageModel>>(ApiRoutes.Languages.List(regionId, search)) ?? new();

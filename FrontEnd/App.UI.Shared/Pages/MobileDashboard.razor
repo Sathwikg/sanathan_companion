@@ -122,6 +122,11 @@ else if (_model is not null)
         <PrayerTimes MaxItems="3" OnLoaded="PrayersLoaded" />
     }
 
+    @* The home page's one ad: after the day's blocks (the deity, the panchangam, the prayers with
+       their deadlines) and before the browsing that follows, so it never sits between a seeker and
+       what they opened the app for. Draws nothing unless the Ad Config screen has it on for them. *@
+    <AdSlot Code="@AdSlotCodes.HomeFeed" Size="AdBannerSize.LargeBanner" />
+
     @* After the day's blocks, because it is for browsing rather than for today. Same Sadhana gate
        as the prayers: every chant in a category opens sadhana/chant/{id}. *@
     @if (Menus.CanOpen("sadhana"))

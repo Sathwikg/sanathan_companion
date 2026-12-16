@@ -31,6 +31,12 @@ public static class PrivacyNotice
     /// </remarks>
     public const int OldestAcceptedVersion = 2;
 
+    /// <summary>
+    /// The first version that tells the seeker the phone apps show ads. Nobody is shown one until
+    /// they have accepted it: version 2 says there are none.
+    /// </summary>
+    public const int AdsIntroducedVersion = 3;
+
     public static bool IsAccepted(int version) => version is >= OldestAcceptedVersion and <= CurrentVersion;
 
     /// <summary>The newest version this app can ask its seeker about, from the header it sent (or did not).</summary>

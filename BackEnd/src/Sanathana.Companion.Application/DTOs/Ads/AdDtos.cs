@@ -29,15 +29,15 @@ public class AdFormatDto
 
 // ---------- the admin config screen ----------
 
-/// <summary>One form, with whatever ad placement it has.</summary>
-public class AdModuleDto
+/// <summary>One place in the apps where an ad can appear, as the admin screen shows it.</summary>
+public class AdSlotConfigDto
 {
-    public Guid MenuModuleId { get; set; }
-    public string ModuleName { get; set; } = string.Empty;
-    public string? Icon { get; set; }
-    public string? ParentName { get; set; }
+    /// <summary>The place, e.g. "homeFeed". The screen names it from its own dictionary by this code.</summary>
+    public string Code { get; set; } = string.Empty;
 
-    /// <summary>Whether this form shows an ad.</summary>
+    /// <summary>The formats this place can carry, by id. The admin picks one of these and no other.</summary>
+    public List<Guid> AllowedFormatIds { get; set; } = new();
+
     public bool IsEnabled { get; set; }
 
     /// <summary>The single format shown here. Null while it is switched off.</summary>
@@ -56,14 +56,14 @@ public class AdConfigDto
     public bool UseTestAds { get; set; }
 
     public List<AdFormatDto> Formats { get; set; } = new();
-    public List<AdModuleDto> Modules { get; set; } = new();
+    public List<AdSlotConfigDto> Slots { get; set; } = new();
 }
 
 // ---------- saving ----------
 
-public class SaveAdModuleDto
+public class SaveAdSlotDto
 {
-    public Guid MenuModuleId { get; set; }
+    public string Code { get; set; } = string.Empty;
     public bool IsEnabled { get; set; }
     public Guid? AdFormatId { get; set; }
     public string? AndroidAdUnitId { get; set; }
@@ -76,22 +76,22 @@ public class SaveAdConfigDto
     public string? AndroidAppId { get; set; }
     public string? IosAppId { get; set; }
     public bool UseTestAds { get; set; }
-    public List<SaveAdModuleDto> Modules { get; set; } = new();
+    public List<SaveAdSlotDto> Slots { get; set; } = new();
 }
 
-// ---------- what a client asks for at run time ----------
+// ---------- what a phone asks for at run time ----------
 
 /// <summary>
-/// The effective ad decision for one form, already resolved for the calling platform.
+/// The effective ad decision for one place, already resolved for the calling seeker and platform.
 /// </summary>
 /// <remarks>
-/// Resolved server-side so a client never has to combine the master switch, the placement and the
-/// platform itself — three places to get it wrong, and the wrong answer means an ad in front of
-/// somebody who should not have seen one.
+/// Resolved server-side so a phone never has to combine the master switch, the placement, the
+/// platform and the seeker's consent itself: four places to get it wrong, and the wrong answer
+/// means an ad in front of somebody who should not have seen one.
 /// </remarks>
 public class AdSlotDto
 {
-    public Guid MenuModuleId { get; set; }
+    public string Code { get; set; } = string.Empty;
 
     /// <summary>False means show nothing. Every other field is then meaningless.</summary>
     public bool ShowAd { get; set; }
@@ -102,6 +102,5 @@ public class AdSlotDto
     /// <summary>The ad unit for the platform that asked, or Google's test unit in test mode.</summary>
     public string? AdUnitId { get; set; }
 
-    public string? AppId { get; set; }
     public bool IsTestAd { get; set; }
 }

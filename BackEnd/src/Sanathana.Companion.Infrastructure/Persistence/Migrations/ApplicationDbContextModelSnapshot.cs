@@ -192,9 +192,6 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                     b.Property<bool>("IsEnabled")
                         .HasColumnType("boolean");
 
-                    b.Property<Guid>("MenuModuleId")
-                        .HasColumnType("uuid");
-
                     b.Property<string>("ModifiedBy")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
@@ -202,15 +199,67 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("ModifiedDate")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("SlotCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AdFormatId");
 
-                    b.HasIndex("MenuModuleId")
+                    b.HasIndex("SlotCode")
                         .IsUnique()
-                        .HasDatabaseName("UX_AdPlacements_MenuModuleId");
+                        .HasDatabaseName("UX_AdPlacements_SlotCode");
 
                     b.ToTable("AdPlacements", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("a1a1a1a1-0003-0003-0003-000000000001"),
+                            AdFormatId = new Guid("a1a1a1a1-0001-0001-0001-000000000006"),
+                            CreatedBy = "system",
+                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsEnabled = true,
+                            SlotCode = "appLaunch"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1a1a1a1-0003-0003-0003-000000000002"),
+                            AdFormatId = new Guid("a1a1a1a1-0001-0001-0001-000000000001"),
+                            CreatedBy = "system",
+                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsEnabled = true,
+                            SlotCode = "homeFeed"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1a1a1a1-0003-0003-0003-000000000003"),
+                            AdFormatId = new Guid("a1a1a1a1-0001-0001-0001-000000000001"),
+                            CreatedBy = "system",
+                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsEnabled = true,
+                            SlotCode = "sadhanaComplete"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1a1a1a1-0003-0003-0003-000000000004"),
+                            AdFormatId = new Guid("a1a1a1a1-0001-0001-0001-000000000001"),
+                            CreatedBy = "system",
+                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsEnabled = true,
+                            SlotCode = "sadhanaList"
+                        },
+                        new
+                        {
+                            Id = new Guid("a1a1a1a1-0003-0003-0003-000000000005"),
+                            AdFormatId = new Guid("a1a1a1a1-0001-0001-0001-000000000001"),
+                            CreatedBy = "system",
+                            CreatedDate = new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Utc),
+                            IsEnabled = true,
+                            SlotCode = "calendar"
+                        });
                 });
 
             modelBuilder.Entity("Sanathana.Companion.Domain.Entities.AdSettings", b =>
@@ -4138,15 +4187,7 @@ namespace Sanathana.Companion.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AdFormatId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Sanathana.Companion.Domain.Entities.MenuModule", "MenuModule")
-                        .WithMany()
-                        .HasForeignKey("MenuModuleId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.Navigation("AdFormat");
-
-                    b.Navigation("MenuModule");
                 });
 
             modelBuilder.Entity("Sanathana.Companion.Domain.Entities.AuditModuleConfig", b =>
