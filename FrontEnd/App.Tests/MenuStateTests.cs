@@ -49,6 +49,12 @@ public class MenuStateTests
         public Task ClearTokenAsync() => Task.CompletedTask;
     }
 
+    private sealed class NotGuest : IGuestModeStore
+    {
+        public Task<bool> IsGuestAsync() => Task.FromResult(false);
+        public Task SetGuestAsync(bool isGuest) => Task.CompletedTask;
+    }
+
     private sealed class StubLanguageStore(string? code) : ILanguageStore
     {
         public Task<string?> GetLanguageAsync() => Task.FromResult(code);
@@ -143,6 +149,7 @@ public class MenuStateTests
         services.AddScoped<ILanguageStore>(_ => new StubLanguageStore("en"));
         // Every host registers one (see AddAppCore); the per-user caches depend on it.
         services.AddScoped<ITokenStore, NoTokenStore>();
+        services.AddScoped<IGuestModeStore, NotGuest>();
         services.AddScoped(_ => DispatchProxy.Create<IDevicePreferences, FakeApi>());
 
         using var provider = services.BuildServiceProvider();

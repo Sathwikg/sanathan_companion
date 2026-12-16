@@ -241,9 +241,8 @@ public static class ApiRoutes
         /// <summary>Admin: the whole ad configuration screen.</summary>
         public const string Config = "adconfig";
 
-        /// <summary>What one form should show on the calling platform.</summary>
-        public static string Slot(Guid menuModuleId, string platform)
-            => Query($"ads/slot/{menuModuleId}", ("platform", platform));
+        /// <summary>What every place in the app should show this seeker on the calling platform.</summary>
+        public static string Slots(string platform) => Query("ads/slots", ("platform", platform));
     }
 
     public static class IssueTypes

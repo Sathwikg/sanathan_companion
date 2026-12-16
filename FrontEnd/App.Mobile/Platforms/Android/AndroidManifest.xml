@@ -30,6 +30,11 @@
                    android:resource="@color/notification_accent" />
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id"
                    android:value="general" />
+
+        <!-- Google AdMob's App ID. The SDK reads it at start-up and stops the app without it. The
+             value is AdMobAndroidAppId in App.Mobile.csproj; see there. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
+                   android:value="${adMobAppId}" />
     </application>
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

@@ -9,7 +9,7 @@
         <span class="sc-page-emoji">📢</span>
         <div>
             <h1>@Loc["adConfig.title", "Ad Config"]</h1>
-            <p class="sc-page-sub">@Loc["adConfig.sub", "Choose which forms show ads, and which single format each one shows"]</p>
+            <p class="sc-page-sub">@Loc["adConfig.sub", "Choose which places in the app show ads, and which single format each one shows"]</p>
         </div>
     </div>
     @if (_model is not null && !_forbidden)
@@ -39,7 +39,7 @@ else if (_model is not null)
     <div class="sc-card sc-prefcard">
         <div class="sc-section-head" style="margin-bottom:0.6rem">
             <h2>⚙️ @Loc["adConfig.account", "AdMob Account"]</h2>
-            <span class="sc-section-sub">@Loc["adConfig.accountSub", "Applies to the iOS and Android apps. The web app never shows ads."]</span>
+            <span class="sc-section-sub">@Loc["adConfig.accountSub", "Applies to the Android app (iOS later). Only signed-in seekers who accepted the current Privacy Notice see ads; guests and the web app never do."]</span>
         </div>
 
         <div class="sc-preflist">
@@ -59,7 +59,11 @@ else if (_model is not null)
             </div>
         </div>
 
-        @if (!_model.UseTestAds)
+        @if (_model.UseTestAds)
+        {
+            <span class="sc-hint" style="display:block;margin-top:0.6rem">@Loc["adConfig.testUnitsHint", "While Use Test Ads is on, every place shows Google's test ads, whatever ad unit is entered."]</span>
+        }
+        else
         {
             @* Not decoration: clicking your own live ads is the usual way an AdMob account gets
                suspended, and the moment somebody turns this off is the moment to say so. *@
@@ -78,7 +82,7 @@ else if (_model is not null)
                 <input class="sc-input" @bind="_model.IosAppId" placeholder="ca-app-pub-0000000000000000~0000000000" />
             </div>
         </div>
-        <span class="sc-hint">@Loc["adConfig.appIdHint", "From your AdMob account, one per platform. These are not secret — they ship inside the app."]</span>
+        <span class="sc-hint">@Loc["adConfig.appIdHint", "From your AdMob account, one per platform. The Android App ID is built into the app when it is released; it is kept here as the record. These are not secret."]</span>
     </div>
 
     <div class="sc-card sc-prefcard">
@@ -110,14 +114,14 @@ else if (_model is not null)
 
     <div class="sc-card sc-tablewrap">
         <div class="sc-section-head" style="margin-bottom:0.6rem">
-            <h2>🗂️ @Loc["adConfig.perForm", "Ads by Form"]</h2>
-            <span class="sc-section-sub">@Loc["adConfig.perFormSub", "One format per form. Switching a form off clears its choice."]</span>
+            <h2>🗂️ @Loc["adConfig.places", "Ad Placements"]</h2>
+            <span class="sc-section-sub">@Loc["adConfig.placesSub", "Every place in the app that can show an ad. Switch one off and phones stop showing it within 15 minutes."]</span>
         </div>
 
         <table class="sc-table">
             <thead>
                 <tr>
-                    <th>@Loc["adConfig.formColumn", "Form"]</th>
+                    <th>@Loc["adConfig.placeColumn", "Placement"]</th>
                     <th>@Loc["adConfig.showAds", "Show Ads"]</th>
                     <th>@Loc["adConfig.format", "Format"]</th>
                     <th>@Loc["adConfig.androidUnit", "Android Ad Unit"]</th>
@@ -125,41 +129,40 @@ else if (_model is not null)
                 </tr>
             </thead>
             <tbody>
-                @foreach (var m in _model.Modules)
+                @foreach (var slot in _model.Slots)
                 {
-                    <tr class="@(m.IsEnabled ? "" : "sc-row-muted")">
+                    var (name, hint) = Describe(slot.Code);
+                    var allowed = _model.Formats.Where(f => f.IsActive && slot.AllowedFormatIds.Contains(f.Id)).ToList();
+                    <tr class="@(slot.IsEnabled ? "" : "sc-row-muted")">
                         <td>
-                            <strong>@m.Icon @m.ModuleName</strong>
-                            @if (!string.IsNullOrWhiteSpace(m.ParentName))
-                            {
-                                <div class="sc-muted">@m.ParentName</div>
-                            }
+                            <strong>@name</strong>
+                            <div class="sc-muted">@hint</div>
                         </td>
                         <td>
                             <label class="sc-switch">
-                                <input type="checkbox" checked="@m.IsEnabled" @onchange="e => Toggle(m, (bool)e.Value!)" />
+                                <input type="checkbox" checked="@slot.IsEnabled" @onchange="e => Toggle(slot, allowed, (bool)e.Value!)" />
                                 <span class="sc-slider"></span>
                             </label>
                         </td>
                         <td>
-                            @* A single select, not checkboxes: only one format can be active per form,
-                               so the control should make the other option unreachable rather than
-                               rely on somebody reading a rule. *@
-                            <select class="sc-input" value="@(m.AdFormatId?.ToString() ?? "")"
-                                    @onchange="e => ChooseFormat(m, e.Value?.ToString())" disabled="@(!m.IsEnabled)">
+                            @* A single select, not checkboxes: one format per place, and only the
+                               formats this place can draw. A banner's spot cannot be given a
+                               full-screen ad, and the launch spot takes only App Open. *@
+                            <select class="sc-input" value="@(slot.AdFormatId?.ToString() ?? "")"
+                                    @onchange="e => ChooseFormat(slot, e.Value?.ToString())" disabled="@(!slot.IsEnabled)">
                                 <option value="">@Loc["adConfig.chooseFormat", "— Choose —"]</option>
-                                @foreach (var f in _model.Formats.Where(f => f.IsActive))
+                                @foreach (var f in allowed)
                                 {
                                     <option value="@f.Id">@f.Name</option>
                                 }
                             </select>
                         </td>
                         <td>
-                            <input class="sc-input" @bind="m.AndroidAdUnitId" disabled="@(!m.IsEnabled)"
+                            <input class="sc-input" @bind="slot.AndroidAdUnitId" disabled="@(!slot.IsEnabled)"
                                    placeholder="ca-app-pub-…/…" />
                         </td>
                         <td>
-                            <input class="sc-input" @bind="m.IosAdUnitId" disabled="@(!m.IsEnabled)"
+                            <input class="sc-input" @bind="slot.IosAdUnitId" disabled="@(!slot.IsEnabled)"
                                    placeholder="ca-app-pub-…/…" />
                         </td>
                     </tr>
@@ -191,15 +194,37 @@ else if (_model is not null)
         }
     }
 
-    /// <summary>Switching a form off clears its format, so re-enabling never resurrects an old choice.</summary>
-    private static void Toggle(AdModuleModel m, bool enabled)
+    /// <summary>
+    /// Switching a place on picks its format when it can take only one, which is every place today:
+    /// nobody should have to choose "Banner" from a list of one.
+    /// </summary>
+    private static void Toggle(AdSlotConfigModel slot, IReadOnlyList<AdFormatModel> allowed, bool enabled)
     {
-        m.IsEnabled = enabled;
-        if (!enabled) m.AdFormatId = null;
+        slot.IsEnabled = enabled;
+        if (enabled && slot.AdFormatId is null && allowed.Count == 1) slot.AdFormatId = allowed[0].Id;
     }
 
-    private static void ChooseFormat(AdModuleModel m, string? value)
-        => m.AdFormatId = Guid.TryParse(value, out var id) ? id : null;
+    private static void ChooseFormat(AdSlotConfigModel slot, string? value)
+        => slot.AdFormatId = Guid.TryParse(value, out var id) ? id : null;
+
+    /// <summary>
+    /// The place's name and where it sits. Literal keys, one per place, so the dictionary test
+    /// can see every one of them; a place the server knows and this build does not shows its code.
+    /// </summary>
+    private (string Name, string Hint) Describe(string code) => code switch
+    {
+        AdSlotCodes.AppLaunch => (Loc["adConfig.slot.appLaunch", "App Launch"],
+            Loc["adConfig.slot.appLaunchHint", "Full screen, once, when the app is opened. The seeker can close it."]),
+        AdSlotCodes.HomeFeed => (Loc["adConfig.slot.homeFeed", "Home Page"],
+            Loc["adConfig.slot.homeFeedHint", "Banner between the day's timings and the chants."]),
+        AdSlotCodes.SadhanaComplete => (Loc["adConfig.slot.sadhanaComplete", "Sadhana Complete"],
+            Loc["adConfig.slot.sadhanaCompleteHint", "Banner under the summary once a mala is finished."]),
+        AdSlotCodes.SadhanaList => (Loc["adConfig.slot.sadhanaList", "Sadhana List"],
+            Loc["adConfig.slot.sadhanaListHint", "Banner at the foot of the chant list."]),
+        AdSlotCodes.Calendar => (Loc["adConfig.slot.calendar", "Calendar"],
+            Loc["adConfig.slot.calendarHint", "Banner at the foot of the calendar."]),
+        _ => (code, string.Empty)
+    };
 
     private async Task SaveAsync()
     {
@@ -214,13 +239,13 @@ else if (_model is not null)
                 AndroidAppId = _model.AndroidAppId,
                 IosAppId = _model.IosAppId,
                 UseTestAds = _model.UseTestAds,
-                Modules = _model.Modules.Select(m => new SaveAdModuleRequest
+                Slots = _model.Slots.Select(s => new SaveAdSlotRequest
                 {
-                    MenuModuleId = m.MenuModuleId,
-                    IsEnabled = m.IsEnabled,
-                    AdFormatId = m.AdFormatId,
-                    AndroidAdUnitId = m.AndroidAdUnitId,
-                    IosAdUnitId = m.IosAdUnitId
+                    Code = s.Code,
+                    IsEnabled = s.IsEnabled,
+                    AdFormatId = s.AdFormatId,
+                    AndroidAdUnitId = s.AndroidAdUnitId,
+                    IosAdUnitId = s.IosAdUnitId
                 }).ToList()
             });
 

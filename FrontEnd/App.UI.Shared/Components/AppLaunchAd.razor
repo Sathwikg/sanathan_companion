@@ -1,0 +1,49 @@
+@*
+    The full-screen App Open ad, once per launch of the phone app, while it opens. Draws nothing on
+    the page: the ad is native and covers the app until the seeker closes it.
+
+    Placed in the phone layout, outside any AuthorizeView: it claims the launch at the first render,
+    so a seeker who signs in a minute after opening the app is not met with an ad on arrival.
+    Never shown when:
+      - the Ad Config screen has the App Launch place (or ads) switched off, or the seeker is a guest
+        or has not accepted the notice that announced ads (the server's answer, via AdState);
+      - the consent screen is up: the seeker is being asked about their data, not shown an ad;
+      - the app has been open for more than LaunchWindow, or the ad takes longer than LoadTimeout to
+        load: an ad that turns up after the seeker has started using the app interrupts them.
+*@
+@inject AdState Ads
+@inject IAdService AdService
+@inject PrivacyState Privacy
+
+@code {
+    /// <summary>How long after the process starts a launch ad may still appear.</summary>
+    public static readonly TimeSpan LaunchWindow = TimeSpan.FromSeconds(12);
+
+    /// <summary>How long the ad may take to load before the launch goes ahead without it.</summary>
+    public static readonly TimeSpan LoadTimeout = TimeSpan.FromSeconds(4);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || !AdService.IsSupported) return;
+        if (AppLaunchClock.SinceStart > LaunchWindow) return;
+        if (!AppLaunchClock.TryClaimLaunchAd()) return;
+
+        try
+        {
+            var slot = await Ads.GetAsync(AdSlotCodes.AppLaunch);
+            if (slot is not { FormatCode: "appOpen", AdUnitId: { } unit }) return;
+
+            await Privacy.LoadAsync();
+            if (Privacy.NoticeUpdateRequired) return;
+
+            var left = LaunchWindow - AppLaunchClock.SinceStart;
+            if (left <= TimeSpan.Zero) return;
+
+            await AdService.ShowAppOpenAsync(unit, left < LoadTimeout ? left : LoadTimeout);
+        }
+        catch
+        {
+            // An ad is never worth a broken launch.
+        }
+    }
+}

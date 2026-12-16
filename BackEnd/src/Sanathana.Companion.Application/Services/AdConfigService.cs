@@ -42,18 +42,12 @@ public class AdConfigService : IAdConfigService
         ["appOpen"] = "ca-app-pub-3940256099942544/5575463023"
     };
 
-    private const string AndroidTestAppId = "ca-app-pub-3940256099942544~3347511713";
-    private const string IosTestAppId = "ca-app-pub-3940256099942544~1458002511";
-
     public async Task<AdConfigDto> GetConfigAsync(CancellationToken cancellationToken = default)
     {
         var settings = await _uow.Ads.GetSettingsAsync(cancellationToken);
         var formats = await _uow.Ads.GetFormatsAsync(cancellationToken);
-        var placements = await _uow.Ads.GetPlacementsAsync(cancellationToken);
-        var modules = await _uow.MenuModules.GetAllOrderedAsync(cancellationToken);
-
-        var byModule = placements.ToDictionary(p => p.MenuModuleId);
-        var nameById = modules.ToDictionary(m => m.Id, m => m.Name);
+        var placements = (await _uow.Ads.GetPlacementsAsync(cancellationToken)).ToDictionary(p => p.SlotCode, StringComparer.Ordinal);
+        var formatIdByCode = formats.ToDictionary(f => f.Code, f => f.Id, StringComparer.Ordinal);
 
         var dto = new AdConfigDto
         {
@@ -64,17 +58,16 @@ public class AdConfigService : IAdConfigService
             Formats = formats.Select(ToDto).ToList()
         };
 
-        // Only rows that are a form. A container has no screen, so there is nowhere to put an ad.
-        foreach (var module in modules.Where(m => m.IsActive && !string.IsNullOrWhiteSpace(m.RoutePath)))
+        // Every place the apps have, in the apps' order, whether or not a row exists for it yet. A
+        // row that names a place the apps no longer have is left out: nothing could show it.
+        foreach (var slot in AdSlots.All)
         {
-            byModule.TryGetValue(module.Id, out var placement);
+            placements.TryGetValue(slot.Code, out var placement);
 
-            dto.Modules.Add(new AdModuleDto
+            dto.Slots.Add(new AdSlotConfigDto
             {
-                MenuModuleId = module.Id,
-                ModuleName = module.Name,
-                Icon = module.Icon,
-                ParentName = module.ParentId is { } parentId && nameById.TryGetValue(parentId, out var parent) ? parent : null,
+                Code = slot.Code,
+                AllowedFormatIds = slot.FormatCodes.Where(formatIdByCode.ContainsKey).Select(c => formatIdByCode[c]).ToList(),
                 IsEnabled = placement?.IsEnabled ?? false,
                 AdFormatId = placement?.AdFormatId,
                 AndroidAdUnitId = placement?.AndroidAdUnitId,
@@ -94,37 +87,44 @@ public class AdConfigService : IAdConfigService
         settings.UseTestAds = dto.UseTestAds;
 
         var formats = (await _uow.Ads.GetFormatsAsync(cancellationToken)).ToDictionary(f => f.Id);
-        var existing = (await _uow.Ads.GetPlacementsAsync(cancellationToken)).ToDictionary(p => p.MenuModuleId);
+        var existing = (await _uow.Ads.GetPlacementsAsync(cancellationToken)).ToDictionary(p => p.SlotCode, StringComparer.Ordinal);
 
-        foreach (var item in dto.Modules)
+        foreach (var item in dto.Slots)
         {
-            // An enabled placement has to name a format, and it has to be one that exists and is
-            // still offered. Without this a form could be switched on pointing at nothing, and the
-            // failure would surface as a blank space on a phone rather than as an error here.
+            var slot = AdSlots.Find(item.Code)
+                ?? throw new BadRequestException($"'{item.Code}' is not a place in the app that can show an ad.");
+
+            // An enabled place has to name a format, one that exists, is still offered, and that
+            // this place can render. Without this a place could be switched on pointing at nothing
+            // (or at a full-screen format in a banner's spot), and the failure would surface as a
+            // blank space on a phone rather than as an error here.
             if (item.IsEnabled)
             {
                 if (item.AdFormatId is not { } formatId || !formats.TryGetValue(formatId, out var format))
-                    throw new BadRequestException("Choose an ad format for every form you switch on.");
+                    throw new BadRequestException("Choose an ad format for every place you switch on.");
 
                 if (!format.IsActive)
                     throw new BadRequestException($"The '{format.Name}' format is not available.");
+
+                if (!slot.FormatCodes.Contains(format.Code, StringComparer.Ordinal))
+                    throw new BadRequestException($"This place cannot show the '{format.Name}' format.");
             }
 
-            existing.TryGetValue(item.MenuModuleId, out var placement);
-
-            // Nothing to remember about a form that shows no ad and never had one.
-            if (!item.IsEnabled && placement is null) continue;
+            existing.TryGetValue(slot.Code, out var placement);
 
             if (placement is null)
             {
-                placement = new AdPlacement { Id = Guid.NewGuid(), MenuModuleId = item.MenuModuleId };
+                placement = new AdPlacement { Id = Guid.NewGuid(), SlotCode = slot.Code };
                 await _uow.Ads.AddPlacementAsync(placement, cancellationToken);
+                existing[slot.Code] = placement;
             }
 
             placement.IsEnabled = item.IsEnabled;
-            // Cleared when switched off, so re-enabling never silently resurrects a format somebody
-            // chose months ago and has forgotten about.
-            placement.AdFormatId = item.IsEnabled ? item.AdFormatId : null;
+            // The format is kept when a place is switched off: a place offers only formats it can
+            // render, so switching it back on can only ever bring back a valid choice.
+            if (item.AdFormatId is { } chosen && formats.TryGetValue(chosen, out var chosenFormat)
+                && slot.FormatCodes.Contains(chosenFormat.Code, StringComparer.Ordinal))
+                placement.AdFormatId = chosen;
             placement.AndroidAdUnitId = Trim(item.AndroidAdUnitId);
             placement.IosAdUnitId = Trim(item.IosAdUnitId);
         }
@@ -132,45 +132,58 @@ public class AdConfigService : IAdConfigService
         await _uow.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<AdSlotDto> GetSlotAsync(Guid menuModuleId, string? platform, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<AdSlotDto>> GetSlotsAsync(Guid? userId, string? platform, CancellationToken cancellationToken = default)
     {
-        var slot = new AdSlotDto { MenuModuleId = menuModuleId, ShowAd = false };
+        var none = AdSlots.All.Select(s => new AdSlotDto { Code = s.Code, ShowAd = false }).ToList();
 
         var settings = await _uow.Ads.GetSettingsAsync(cancellationToken);
-        if (!settings.AdsEnabled) return slot;
+        if (!settings.AdsEnabled) return none;
 
         var isAndroid = string.Equals(platform, "Android", StringComparison.OrdinalIgnoreCase);
         var isIos = string.Equals(platform, "iOS", StringComparison.OrdinalIgnoreCase);
 
-        // The web build shows no ads: this whole feature is the mobile apps, and answering for an
+        // The web build shows no ads: this whole feature is the phone apps, and answering for an
         // unknown platform would mean guessing which ad unit to hand out.
-        if (!isAndroid && !isIos) return slot;
+        if (!isAndroid && !isIos) return none;
 
-        var placement = await _uow.Ads.GetPlacementForModuleAsync(menuModuleId, cancellationToken);
-        if (placement is null || !placement.IsEnabled) return slot;
-        if (placement.AdFormat is not { IsActive: true } format) return slot;
+        // Only a seeker who has accepted a notice that says there are ads (DPDP Act, sections 5
+        // and 6). Version 2 says the app shows none, so its seekers see none until they accept 3.
+        // A caller with no account has accepted nothing.
+        if (userId is not { } id) return none;
+        var user = await _uow.Users.GetByIdAsync(id, cancellationToken);
+        if (user is null || (user.PrivacyNoticeVersion ?? 0) < PrivacyNotice.AdsIntroducedVersion) return none;
 
-        var unit = isAndroid ? placement.AndroidAdUnitId : placement.IosAdUnitId;
+        // TODO(Premium): the notice promises that a Premium subscriber is asked for no ads at all.
+        // There is no Premium yet; when there is, return `none` here for an active subscriber.
 
-        if (settings.UseTestAds)
+        var placements = (await _uow.Ads.GetPlacementsAsync(cancellationToken)).ToDictionary(p => p.SlotCode, StringComparer.Ordinal);
+
+        return AdSlots.All.Select(slot =>
         {
-            var testUnits = isAndroid ? AndroidTestUnits : IosTestUnits;
-            testUnits.TryGetValue(format.Code, out unit);
-        }
+            var answer = new AdSlotDto { Code = slot.Code, ShowAd = false };
 
-        // A placement with no unit for this platform shows nothing rather than falling back to the
-        // other platform's unit, which would be an invalid request to the SDK.
-        if (string.IsNullOrWhiteSpace(unit)) return slot;
+            if (!placements.TryGetValue(slot.Code, out var placement) || !placement.IsEnabled) return answer;
+            if (placement.AdFormat is not { IsActive: true } format) return answer;
+            if (!slot.FormatCodes.Contains(format.Code, StringComparer.Ordinal)) return answer;
 
-        slot.ShowAd = true;
-        slot.FormatCode = format.Code;
-        slot.AdUnitId = unit;
-        slot.IsTestAd = settings.UseTestAds;
-        slot.AppId = settings.UseTestAds
-            ? (isAndroid ? AndroidTestAppId : IosTestAppId)
-            : (isAndroid ? settings.AndroidAppId : settings.IosAppId);
+            var unit = isAndroid ? placement.AndroidAdUnitId : placement.IosAdUnitId;
 
-        return slot;
+            if (settings.UseTestAds)
+            {
+                var testUnits = isAndroid ? AndroidTestUnits : IosTestUnits;
+                testUnits.TryGetValue(format.Code, out unit);
+            }
+
+            // A place with no unit for this platform shows nothing rather than falling back to the
+            // other platform's unit, which would be an invalid request to the SDK.
+            if (string.IsNullOrWhiteSpace(unit)) return answer;
+
+            answer.ShowAd = true;
+            answer.FormatCode = format.Code;
+            answer.AdUnitId = unit;
+            answer.IsTestAd = settings.UseTestAds;
+            return answer;
+        }).ToList();
     }
 
     private static AdFormatDto ToDto(AdFormat f) => new()

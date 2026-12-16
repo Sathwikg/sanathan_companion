@@ -153,8 +153,8 @@ public interface IApiClient
     Task<AdConfigModel?> GetAdConfigAsync();
     Task<(bool Success, string Error)> SaveAdConfigAsync(SaveAdConfigRequest request);
 
-    /// <summary>What one form should show on the calling platform.</summary>
-    Task<AdSlotModel?> GetAdSlotAsync(Guid menuModuleId, string platform);
+    /// <summary>What every place in the app should show this seeker on the calling platform.</summary>
+    Task<List<AdSlotModel>> GetAdSlotsAsync(string platform);
 
     // Languages
     Task<List<LanguageModel>> GetLanguagesAsync(Guid? regionId = null, string? search = null);

@@ -4,14 +4,15 @@ namespace Sanathana.Companion.Application.Interfaces;
 
 public interface IAdConfigService
 {
-    /// <summary>The whole config screen: settings, the format master, and every navigable form.</summary>
+    /// <summary>The whole config screen: settings, the format master, and every place an ad can go.</summary>
     Task<AdConfigDto> GetConfigAsync(CancellationToken cancellationToken = default);
 
     Task SaveConfigAsync(SaveAdConfigDto dto, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// What, if anything, the given form should show on the given platform.
+    /// What, if anything, each place in the app should show this seeker on the given platform.
     /// </summary>
+    /// <param name="userId">The signed-in seeker; null (a guest) is shown nothing.</param>
     /// <param name="platform">"Android" or "iOS"; anything else resolves to no ad.</param>
-    Task<AdSlotDto> GetSlotAsync(Guid menuModuleId, string? platform, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<AdSlotDto>> GetSlotsAsync(Guid? userId, string? platform, CancellationToken cancellationToken = default);
 }

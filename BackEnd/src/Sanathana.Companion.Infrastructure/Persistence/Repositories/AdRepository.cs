@@ -21,19 +21,11 @@ public class AdRepository : IAdRepository
 
     public async Task<IReadOnlyList<AdPlacement>> GetPlacementsAsync(CancellationToken cancellationToken = default)
         => await _context.AdPlacements
-            .Include(p => p.MenuModule)
             .Include(p => p.AdFormat)
             .ToListAsync(cancellationToken);
 
-    public async Task<AdPlacement?> GetPlacementForModuleAsync(Guid menuModuleId, CancellationToken cancellationToken = default)
-        => await _context.AdPlacements.AsNoTracking()
-            .Include(p => p.AdFormat)
-            .FirstOrDefaultAsync(p => p.MenuModuleId == menuModuleId, cancellationToken);
-
     public async Task AddPlacementAsync(AdPlacement placement, CancellationToken cancellationToken = default)
         => await _context.AdPlacements.AddAsync(placement, cancellationToken);
-
-    public void RemovePlacement(AdPlacement placement) => _context.AdPlacements.Remove(placement);
 
     public async Task<AdSettings> GetSettingsAsync(CancellationToken cancellationToken = default)
     {

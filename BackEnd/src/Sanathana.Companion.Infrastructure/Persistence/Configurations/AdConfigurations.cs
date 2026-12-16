@@ -124,22 +124,39 @@ public class AdPlacementConfiguration : IEntityTypeConfiguration<AdPlacement>
         builder.Property(p => p.CreatedBy).HasMaxLength(100);
         builder.Property(p => p.ModifiedBy).HasMaxLength(100);
 
-        // One placement per form. Two rows for one module would make "which format" ambiguous,
-        // which is the one thing this table exists to answer.
-        builder.HasIndex(p => p.MenuModuleId).IsUnique().HasDatabaseName("UX_AdPlacements_MenuModuleId");
+        builder.Property(p => p.SlotCode).IsRequired().HasMaxLength(40);
 
-        builder.HasOne(p => p.MenuModule)
-            .WithMany()
-            .HasForeignKey(p => p.MenuModuleId)
-            .OnDelete(DeleteBehavior.Cascade);
+        // One row per place. Two rows for one place would make "which format" ambiguous, which is
+        // the one thing this table exists to answer.
+        builder.HasIndex(p => p.SlotCode).IsUnique().HasDatabaseName("UX_AdPlacements_SlotCode");
 
         // Restrict: deactivating a format is the supported way to withdraw it. Deleting one out
-        // from under a live placement would leave a form configured to show nothing.
+        // from under a live placement would leave a place configured to show nothing.
         builder.HasOne(p => p.AdFormat)
             .WithMany()
             .HasForeignKey(p => p.AdFormatId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Every place in AdSlots, switched on with its format. Nothing shows while the master switch
+        // in AdSettings is off (as seeded), and test units are served until that is turned off too,
+        // so these rows only decide what the master switch turns on.
+        builder.HasData(
+            Seeded(SeedConstants.AdPlacementAppLaunchId, "appLaunch", SeedConstants.AdFormatAppOpenId),
+            Seeded(SeedConstants.AdPlacementHomeFeedId, "homeFeed", SeedConstants.AdFormatBannerId),
+            Seeded(SeedConstants.AdPlacementSadhanaCompleteId, "sadhanaComplete", SeedConstants.AdFormatBannerId),
+            Seeded(SeedConstants.AdPlacementSadhanaListId, "sadhanaList", SeedConstants.AdFormatBannerId),
+            Seeded(SeedConstants.AdPlacementCalendarId, "calendar", SeedConstants.AdFormatBannerId));
     }
+
+    private static AdPlacement Seeded(Guid id, string slotCode, Guid formatId) => new()
+    {
+        Id = id,
+        SlotCode = slotCode,
+        IsEnabled = true,
+        AdFormatId = formatId,
+        CreatedBy = "system",
+        CreatedDate = SeedConstants.SeedTimestamp
+    };
 }
 
 public class AdSettingsConfiguration : IEntityTypeConfiguration<AdSettings>

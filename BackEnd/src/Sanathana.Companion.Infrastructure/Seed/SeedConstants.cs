@@ -59,6 +59,13 @@ public static class SeedConstants
     public static readonly Guid AdFormatAppOpenId = new("a1a1a1a1-0001-0001-0001-000000000006");
 
     public static readonly Guid AdSettingsId = new("a1a1a1a1-0002-0002-0002-000000000001");
+
+    // One row per place in the apps where an ad can appear (AdSlots).
+    public static readonly Guid AdPlacementAppLaunchId = new("a1a1a1a1-0003-0003-0003-000000000001");
+    public static readonly Guid AdPlacementHomeFeedId = new("a1a1a1a1-0003-0003-0003-000000000002");
+    public static readonly Guid AdPlacementSadhanaCompleteId = new("a1a1a1a1-0003-0003-0003-000000000003");
+    public static readonly Guid AdPlacementSadhanaListId = new("a1a1a1a1-0003-0003-0003-000000000004");
+    public static readonly Guid AdPlacementCalendarId = new("a1a1a1a1-0003-0003-0003-000000000005");
     public static readonly Guid AuditSettingsId = new("91919191-0002-0002-0002-000000000001");
 
     /// <summary>Tamil was added after the original language seed; fixed id keeps migrations stable.</summary>

@@ -2352,3 +2352,12 @@ img, svg, video { max-width: 100%; height: auto; }
 @media (prefers-reduced-motion: reduce) {
   .sc-fest, .sc-fest-card, .sc-fest-rays { animation: none; }
 }
+
+/* ---- Ad slot (AdSlot.razor): the placeholder the phone lays a native banner over ----
+   Rendered only when an ad is due, at the ad's own height, so nothing below jumps when it
+   loads. The box is a quiet tint rather than empty space: an ad that is slow to arrive should
+   read as "something goes here", not as a layout fault. The native ad is centred over it and
+   may be wider than a narrow column (320 on a 320 phone with gutters); it stays on screen. */
+.sc-adslot { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; margin: 1rem 0 0.5rem; }
+.sc-adslot-label { font-size: 0.7rem; color: var(--color-secondary); }
+.sc-adslot-box { width: 100%; max-width: 320px; border-radius: 8px; background: color-mix(in srgb, var(--color-secondary) 8%, transparent); }

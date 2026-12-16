@@ -229,6 +229,10 @@ else if (_data is not null)
             }
         </aside>
     </div>
+
+    @* At the foot, under the month and the day's details. The day sheet covers it when open, and
+       the phone hides the ad while it does. Nothing at all unless the Ad Config screen has it on. *@
+    <AdSlot Code="@AdSlotCodes.Calendar" />
 }
 
 <ScModal Visible="_sheetOpen && SelectedDay is not null" Title="@(SelectedDay is { } t ? ClockText.ShortDate(t.Date) : string.Empty)" OnClose="() => _sheetOpen = false">
